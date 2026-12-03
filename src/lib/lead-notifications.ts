@@ -2,20 +2,20 @@ import 'server-only';
 import { getSupabaseAdmin } from './supabase';
 import { isEmailConfigured } from './email';
 import { sendLeadOwnerNotificationEmail } from './notifications';
+import { dispatchCrmPush } from './crm-push';
 
 /** New leads are queued transactionally by the DB trigger, including native ad forms. */
-export async function dispatchLeadNotifications(leadId?: string) {
-  const result = { sent: 0, failed: 0 };
+export async function dispatchLeadNotifications(leadId?: string, options: {limit?:number;deadlineAt?:number}={}) {
+  const phone = await dispatchCrmPush(leadId,Math.min(options.deadlineAt || Infinity,Date.now()+15000));
+  const result = { sent: 0, failed: 0, phone };
   if (!isEmailConfigured()) return result;
   const db = getSupabaseAdmin();
-  const { data, error } = await db.rpc('claim_crm_lead_notifications', {
-    p_lead_id: leadId || null, p_limit: leadId ? 1 : 10,
-  });
-  if (error) {
-    console.error('CRM notification queue unavailable; lead remains stored.');
-    return { sent: 0, failed: 1 };
-  }
-  for (const job of data || []) {
+  const limit=leadId?1:Math.min(options.limit || 10,10);
+  for(let index=0;index<limit;index++) {
+    if(options.deadlineAt && Date.now()>options.deadlineAt-25000)break;
+    const {data,error}=await db.rpc('claim_crm_lead_notifications',{p_lead_id:leadId || null,p_limit:1}).abortSignal(AbortSignal.timeout(5000));
+    if(error){console.error('CRM notification queue unavailable; lead remains stored.');result.failed++;break;}
+    const job=data?.[0];if(!job)break;
     try {
       const { data: lead, error: leadError } = await db.from('leads').select('*').eq('id', job.lead_id).single();
       if (leadError || !lead) throw new Error('Lead unavailable');

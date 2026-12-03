@@ -24,6 +24,8 @@ final class CrmMobileBridge implements ForegroundLocation.Listener {
     private WebMessagePort port;
     private String nonce = "", permissionRequest = "";
     private boolean foreground;
+    private String pushRequest = "";
+    private JSONObject pushConfig;
     CrmMobileBridge(Activity activity, WebView web, ContactLauncher launcher) {
         this.activity = activity; this.web = web; this.launcher = launcher;
         location = new ForegroundLocation(activity, this);
@@ -33,7 +35,7 @@ final class CrmMobileBridge implements ForegroundLocation.Listener {
         if (existing == null) prefs.edit().putString("deviceId", deviceId).apply();
     }
     private JSONObject snapshot() throws Exception {
-        return new JSONObject().put("deviceId", deviceId).put("version", "1.1.0").put("foreground", foreground).put("location", location.status());
+        return new JSONObject().put("deviceId", deviceId).put("version", "1.3.0").put("foreground", foreground).put("location", location.status()).put("notifications",CrmPush.enabled(activity));
     }
     void attach() {
         detach();
@@ -58,6 +60,15 @@ final class CrmMobileBridge implements ForegroundLocation.Listener {
     }
     private void command(JSONObject input) throws Exception {
         String id = input.optString("id"), type = input.optString("type");
+        if ("push_disable".equals(type)) { CrmPush.disable(activity);answer(id,new JSONObject().put("enabled",false));return; }
+        if ("push_bind".equals(type) && foreground) { CrmPush.bind(activity,input.getString("deviceKey"));answer(id,new JSONObject().put("enabled",true));state(location.status());return; }
+        if ("check_update".equals(type) && foreground) { ((MainActivity)activity).checkUpdate();answer(id,new JSONObject().put("opened",true));return; }
+        if ("push_enable".equals(type) && foreground) {
+            pushRequest=id;pushConfig=input.getJSONObject("config");
+            if(Build.VERSION.SDK_INT>=33 && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},CrmPush.PERMISSION);
+            else pushPermissionsResult();
+            return;
+        }
         if ("location_stop".equals(type)) { location.want(false); answer(id, new JSONObject().put("location", "off")); }
         else if ("location_start".equals(type)) {
             if (!foreground) { answer(id, new JSONObject().put("error", "Open the app to enable location.")); return; }
@@ -79,6 +90,14 @@ final class CrmMobileBridge implements ForegroundLocation.Listener {
             answer(id, new JSONObject().put("location", location.permitted() ? location.status() : "denied"));
         } catch (Exception ignored) { }
     }
+    void pushPermissionsResult() {
+        final String id=pushRequest;final JSONObject config=pushConfig;pushRequest="";pushConfig=null;
+        if(id.isEmpty()||config==null)return;
+        try {
+            if(!CrmPush.permitted(activity)) { answer(id,new JSONObject().put("error","Allow notifications in Android settings to receive lead alerts."));return; }
+            CrmPush.token(activity,config,(token,error)->{try{answer(id,error.isEmpty()?new JSONObject().put("token",token):new JSONObject().put("error",error));}catch(Exception ignored){}});
+        } catch(Exception ignored) { }
+    }
     private void answer(String id, JSONObject message) throws Exception { send(message.put("id", id)); }
     private void send(JSONObject message) {
         if (port == null || nonce.isEmpty() || !CrmUrls.isCrmPage(web.getUrl())) return;
@@ -97,5 +116,5 @@ final class CrmMobileBridge implements ForegroundLocation.Listener {
     }
     void resume() { foreground = true; state(location.status()); location.resume(); state(location.status()); }
     void pause() { foreground = false; location.pause(); state(location.status()); }
-    void detach() { location.detach(); if (port != null) { port.close(); port = null; } nonce = ""; permissionRequest = ""; }
+    void detach() { location.detach(); if (port != null) { port.close(); port = null; } nonce = ""; permissionRequest = ""; pushRequest="";pushConfig=null; }
 }

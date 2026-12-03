@@ -17,7 +17,7 @@
 .errorState h1 { font-size: 1.2rem; margin: 0 0 0.25rem; }
 .errorState p { margin: 0; color: #b42318; }
 
-.kpiGrid { display: grid; grid-template-columns: repeat(5, minmax(145px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+.kpiGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
 .kpiCard { min-width: 0; display: flex; align-items: center; gap: 0.8rem; padding: 1rem; border: 1px solid var(--surface-border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; transition: 0.18s ease; }
 .kpiCard:hover { transform: translateY(-2px); border-color: #bfdbfe; box-shadow: var(--shadow-sm); }
 .kpiCard > span:last-child { min-width: 0; }
@@ -185,6 +185,8 @@
 .pipelineOverview button > svg:last-child { margin-left: auto; }
 .pipelineOverview button strong { font-size: 0.8rem; }
 .loadMore { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem; border-top: 1px solid var(--surface-border); font-size: 0.75rem; color: var(--text-muted); }
+.loadMore label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.loadMore select { padding: 0.45rem; border: 1px solid var(--surface-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
 .communications { border-bottom: 8px solid var(--surface-dim); }
 .communications .quickActions { position: static; padding-top: 0.75rem; background: var(--surface); border-bottom: 0; }
 .communicationForm { display: flex; flex-direction: column; gap: 0.65rem; padding: 0 1.25rem 1.1rem; }

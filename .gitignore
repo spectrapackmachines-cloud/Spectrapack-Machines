@@ -21,3 +21,6 @@ android/.build/
 android/.gradle/
 android/local.properties
 android/**/build/
+
+# Desktop dependencies and generated installer output.
+desktop/node_modules/

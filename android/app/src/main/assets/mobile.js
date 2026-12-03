@@ -11,9 +11,9 @@
       state: initial,
       request(input) {
         return new Promise((resolve, reject) => {
-          if (!['open_external', 'location_start', 'location_stop'].includes(input.type)) return reject(new Error('Unsupported phone action.'));
+          if (!['open_external', 'location_start', 'location_stop', 'push_enable', 'push_bind', 'push_disable', 'check_update'].includes(input.type)) return reject(new Error('Unsupported phone action.'));
           const id = crypto.randomUUID();
-          const timer = setTimeout(() => { pending.delete(id); reject(new Error('Phone action timed out.')); }, input.type === 'location_start' ? 60000 : 8000);
+          const timer = setTimeout(() => { pending.delete(id); reject(new Error('Phone action timed out.')); }, ['location_start','push_enable'].includes(input.type) ? 60000 : 8000);
           pending.set(id, { resolve, reject, timer });
           port.postMessage(JSON.stringify({ ...input, id, nonce }));
         });

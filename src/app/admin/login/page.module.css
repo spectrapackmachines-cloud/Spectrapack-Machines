@@ -68,3 +68,11 @@
   font-size: 0.9rem;
   color: var(--text-muted);
 }
+@media (max-width: 768px) {
+  .loginPage { min-height:100dvh;align-items:center;padding:24px 16px;background:#063c32; }
+  .loginCard { width:min(100%,420px);padding:28px 20px;border-radius:16px;box-shadow:none; }
+  .loginCard input { min-height:48px;font-size:16px; }
+  .loginCard button { min-height:44px; }
+  .passwordToggle { width:44px; }
+  .loginHeader { margin-bottom:24px; }
+}

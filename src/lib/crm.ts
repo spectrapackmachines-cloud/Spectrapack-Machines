@@ -1,6 +1,5 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
-import { IMPORT_FIELDS, IMPORT_LIMIT, importContactKeys, validateImportLead, type ImportLead } from './crm-import';
+import { IMPORT_FIELDS, IMPORT_LIMIT, validateImportLead, type ImportLead, type ImportResult } from './crm-import';
 
 import { getConfiguredEnvAdmin } from './admin-identity';
 import { attributionFromRow } from './lead-attribution';
@@ -29,6 +28,9 @@ import {
 import { isLeadStatus } from './lead-status';
 import { normalizeStoredPhone } from './phone';
 import { getSupabaseAdmin } from './supabase';
+import { buildCrmInsights, canShareCrmLead, crmLeadShareText } from './crm-presentation';
+import { dispatchCrmPush } from './crm-push';
+import { canChangeStaffPassword, staffPasswordError } from './staff-password-policy';
 
 const CRM_LEAD_LIMIT = 750;
 const CRM_ACTIVITY_LIMIT = 150;
@@ -420,6 +422,7 @@ export async function createManualCrmLead(
 
   if (error) throwDatabaseError(error);
   const teamById = new Map(team.map((member) => [member.userId, member]));
+  await dispatchCrmPush(String(data.id));
   return mapLeadRow(data as CrmLeadRow, teamById);
 }
 
@@ -435,35 +438,21 @@ export async function importCrmLeads(viewer: CrmViewer, input: Record<string, un
     return normalizeManualLeadInput({ ...row, source: 'staff-other' });
   });
   const team = await listCrmTeam(viewer);
-  await getActiveAssignee(viewer.userId, team);
+  const requestedAssignee = toText(input.assignedTo, 300);
+  if (requestedAssignee && requestedAssignee !== viewer.userId && !viewer.canManageTeam) {
+    throw new CrmAccessError('Only the owner can import for another team member.');
+  }
+  const assignee = await getActiveAssignee(requestedAssignee || viewer.userId, team);
   const db = getSupabaseAdmin();
-  const seen = new Set<string>();
-  // Respect lead visibility; importing never reveals or modifies another employee's leads.
-  for (let offset = 0; ; offset += 1000) {
-    const query = db.from('leads').select('id,email,phone').order('id').range(offset, offset + 999);
-    const { data, error } = await applyViewerLeadScope(query, viewer);
-    if (error) throwDatabaseError(error);
-    for (const lead of data || []) importContactKeys(lead).forEach(key => seen.add(key));
-    if (!data || data.length < 1000) break;
+  const { data, error } = await db.rpc('crm_import_leads', {
+    p_rows: rows, p_actor_id: viewer.userId, p_actor_name: viewer.displayName, p_actor_email: viewer.email,
+    p_owner_access: viewer.canManageTeam, p_assignee_id: assignee.userId,
+  });
+  if (error && isCrmSchemaError(error)) {
+    throw new CrmValidationError('Lead import setup is pending. Apply 20261203_crm_contact_import.sql before importing.');
   }
-  const now = new Date().toISOString();
-  const payload = [];
-  for (const row of rows) {
-    const keys = importContactKeys(row);
-    if (keys.some(key => seen.has(key))) continue;
-    keys.forEach(key => seen.add(key));
-    // A stable UUID protects a retry after a lost response, without overwriting existing leads.
-    const hash = createHash('sha256').update(JSON.stringify([viewer.userId, row])).digest('hex');
-    const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-5${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
-    payload.push({ ...row, id, origin: 'manual', assigned_to: viewer.userId,
-      created_by: viewer.userId, created_by_name: viewer.displayName, created_by_email: viewer.email,
-      last_modified_by: viewer.userId, last_modified_name: viewer.displayName, last_modified_email: viewer.email,
-      last_activity_at: now, read: true, status: 'new' });
-  }
-  if (!payload.length) return { imported: 0, skipped: rows.length };
-  const { data, error } = await db.from('leads').upsert(payload, { onConflict: 'id', ignoreDuplicates: true }).select('id');
   if (error) throwDatabaseError(error);
-  return { imported: data?.length || 0, skipped: rows.length - (data?.length || 0) };
+  return data as ImportResult;
 }
 
 async function getScopedLeadRow(viewer: CrmViewer, leadId: string) {
@@ -493,6 +482,28 @@ const normalizeFollowUp = (value: unknown) => {
   if (Number.isNaN(parsed.getTime())) throw new CrmValidationError('Invalid follow-up date.');
   return parsed.toISOString();
 };
+
+export async function getCrmLeadShare(viewer: CrmViewer, leadId: string) {
+  if (!canShareCrmLead(viewer)) throw new CrmAccessError('Only admins and the developer owner can share lead details.');
+  const row = await getScopedLeadRow(viewer, leadId);
+  const team = await listCrmTeam(viewer);
+  return crmLeadShareText(mapLeadRow(row, new Map(team.map(member => [member.userId, member]))));
+}
+
+/** Read only the fields needed for totals, scoped in every page of the query. */
+export async function getCrmInsights(viewer: CrmViewer) {
+  const rows: Parameters<typeof buildCrmInsights>[0] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const query = getSupabaseAdmin().from('leads')
+      .select('id,source,origin,created_by,machine_interest,message,created_at,attribution,utm_source,utm_medium,utm_campaign,utm_term,utm_content,referrer,landing_path,gclid')
+      .order('id').range(offset,offset + 999);
+    const { data,error } = await applyViewerLeadScope(query,viewer).abortSignal(AbortSignal.timeout(12000));
+    if (error) throwDatabaseError(error);
+    for (const row of data || []) rows.push({ source:row.source || '',origin:row.origin,createdBy:row.created_by || '',message:row.message || '',machineInterest:row.machine_interest || '',createdAt:row.created_at,attribution:attributionFromRow(row) });
+    if ((data?.length || 0) < 1000) break;
+  }
+  return buildCrmInsights(rows);
+}
 
 export async function updateCrmLead(
   viewer: CrmViewer,
@@ -593,6 +604,7 @@ export async function updateCrmLead(
 
   if (error) throwDatabaseError(error);
   if (!data) throw new CrmAccessError();
+  if (payload.assigned_to !== undefined) await dispatchCrmPush(leadId);
   const team = await listCrmTeam(viewer);
   return mapLeadRow(data as CrmLeadRow, new Map(team.map((member) => [member.userId, member])));
 }
@@ -991,8 +1003,10 @@ export async function updateCrmTeamMember(
   }
 
   const password = typeof input.password === 'string' ? input.password : '';
-  if (password && (password.length < 10 || password.length > 128)) {
-    throw new CrmValidationError('New password must contain 10 to 128 characters.');
+  if (input.password !== undefined) {
+    const passwordError = staffPasswordError(userId, input.password);
+    if (passwordError) throw new CrmValidationError(passwordError);
+    if (!canChangeStaffPassword(existing, viewer.userId)) throw new CrmAccessError('Only staff passwords can be changed here.');
   }
   if (Object.keys(payload).length === 0 && !password) {
     throw new CrmValidationError('No employee changes were provided.');

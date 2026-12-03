@@ -1,0 +1,74 @@
+// Exercise the real sandbox, preload, IPC, window lifecycle and offline fallback
+// against a deterministic HTTPS test origin without real accounts or customer data.
+const { app, session, BrowserWindow, Menu, Notification, shell } = require('electron');
+const assert = require('node:assert/strict');
+const { join } = require('node:path');
+const { mkdirSync } = require('node:fs');
+const profile = join(__dirname, '..', '..', '.tmp', 'desktop-smoke', String(process.pid));
+mkdirSync(profile, { recursive: true }); app.setPath('userData', profile);
+let failNetwork = false;
+let testLeads = [], authUser = 'test-staff';
+const notices = [];
+const externalLinks = [];
+shell.openExternal = async url => { externalLinks.push(url); };
+const originalShow = Notification.prototype.show;
+Notification.prototype.show = function () { notices.push({ title: this.title, body: this.body }); return originalShow.call(this); };
+app.whenReady().then(() => {
+  session.fromPartition('persist:spectra-crm').protocol.handle('https', request => {
+    if (failNetwork) throw new Error('Synthetic connection failure');
+    const path = new URL(request.url).pathname;
+    if (path === '/api/auth/session') return Response.json(authUser ? { user: { id: authUser } } : {});
+    if (path === '/api/crm') return Response.json({ viewer: { userId: authUser }, leads: testLeads, hasMoreLeads: false });
+    return new Response('<!doctype html><html><head><title>Runtime test</title></head><body><h1>Spectra CRM runtime test</h1><input id="sample"></body></html>', { headers: { 'Content-Type': 'text/html' } });
+  });
+});
+app.once('browser-window-created', (_event, win) => {
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      assert.equal(win.webContents.getLastWebPreferences().sandbox, true);
+      const state = await win.webContents.executeJavaScript('({node:typeof require, process:typeof process, native:window.SpectraCRM.state, request:typeof window.SpectraCRM.request})');
+      assert.equal(state.node, 'undefined'); assert.equal(state.process, 'undefined');
+      assert.equal(state.native.platform, 'desktop'); assert.match(state.native.deviceId, /^[a-f0-9-]{36}$/);
+      assert.equal(state.request, 'function');
+      const paused = await win.webContents.executeJavaScript("window.SpectraCRM.request({type:'push_disable'}).then(()=>window.SpectraCRM.state.notifications)");
+      assert.equal(paused, false);
+      const resumed = await win.webContents.executeJavaScript("window.SpectraCRM.request({type:'push_enable'}).then(()=>window.SpectraCRM.state.notifications)");
+      assert.equal(resumed, true);
+      const blocked = await win.webContents.executeJavaScript("window.SpectraCRM.request({type:'open_external',url:'file:///C:/Windows'})");
+      assert.equal(blocked.opened, false);
+      await win.webContents.executeJavaScript("location.href='https://example.com/runtime-test'");
+      await new Promise(resolve => setTimeout(resolve, 100));
+      assert.equal(externalLinks[0], 'https://example.com/runtime-test');
+      assert.match(win.webContents.getURL(), /^https:\/\/spectrapackmachines\.com\//);
+      const menu = Menu.getApplicationMenu();
+      const checkLeads = menu.items[3].submenu.items[2];
+      await new Promise(resolve => setTimeout(resolve, 300));
+      testLeads = [{ id: 'runtime-lead', assignedTo: 'test-staff', createdAt: new Date().toISOString(), nextFollowUpAt: null, status: 'new' }];
+      checkLeads.click();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      assert.equal(notices.length, 1); assert.match(notices[0].title, /New Spectra CRM lead/);
+      checkLeads.click(); await new Promise(resolve => setTimeout(resolve, 300));
+      assert.equal(notices.length, 1, 'unchanged leads must not repeat notifications');
+      authUser = null; checkLeads.click(); await new Promise(resolve => setTimeout(resolve, 300));
+      assert.equal(notices.length, 1, 'logged-out sessions must not receive alerts');
+      win.close(); assert.equal(win.isDestroyed(), false); assert.equal(win.isVisible(), false);
+      assert.equal(BrowserWindow.getAllWindows().length, 1);
+      menu.items[0].submenu.items[0].click();
+      await new Promise(resolve => setTimeout(resolve, 300));
+      failNetwork = true;
+      const offline = new Promise(resolve => {
+        const check = () => { if (win.webContents.getURL().startsWith('file:')) { win.webContents.removeListener('did-finish-load', check); resolve(); } };
+        win.webContents.on('did-finish-load', check);
+      });
+      menu.items[0].submenu.items[0].click();
+      await offline;
+      const local = await win.webContents.executeJavaScript('({title:document.title,bridge:typeof window.SpectraCRM})');
+      assert.match(local.title, /Reconnect/); assert.equal(local.bridge, 'undefined');
+      console.log('PASS: sandbox, native state updates, validated IPC, native notification delivery and deduplication, logout, tray close, offline recovery and bridge isolation.');
+      app.quit();
+    } catch (error) { console.error(error); app.exit(1); }
+  });
+});
+require('../main.cjs');
+setTimeout(() => { console.error('Runtime smoke test timed out'); app.exit(1); }, 45000).unref();

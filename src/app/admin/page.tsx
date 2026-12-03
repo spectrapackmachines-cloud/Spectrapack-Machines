@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import styles from './page.module.css';
+import LeadOverview from '@/components/admin/LeadOverview';
 
 export default function AdminDashboard() {
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
@@ -67,7 +68,7 @@ export default function AdminDashboard() {
         {notices.map((notice) => <div key={notice} className={styles.noticeCard}>{notice}</div>)}
       </div>}
 
-      <section className={styles.statsGrid} aria-label="CRM summary">
+      <LeadOverview/><section className={styles.statsGrid} aria-label="CRM summary">
         <Link href="/admin/leads" className={styles.statCard}>
           <span className={`${styles.statIcon} ${styles.blue}`}><Users size={19} /></span>
           <span className={styles.statCopy}><span className={styles.statLabel}>All leads</span><strong className={styles.statValue}>{stats.leads}</strong><span className={styles.statHint}>Customer enquiries</span></span>

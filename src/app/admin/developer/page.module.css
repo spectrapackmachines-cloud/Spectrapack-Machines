@@ -166,3 +166,13 @@
   .pinCard { padding: 1.35rem; }
 }
 @media (prefers-reduced-motion: reduce) { .spinning { animation: none; } }
+.savedReports { margin: 1rem 0; border: 1px solid var(--surface-border); border-radius: 12px; padding: 1rem; background: var(--surface); }
+.savedReports > summary { cursor: pointer; min-height: 44px; display: list-item; align-content: center; font-size: .85rem; font-weight: 700; }
+@media (max-width: 760px) {
+  .pageTitle { font-size: 1.4rem; }
+  .heroStats, .metricGrid, .operationGrid, .adsMetricGrid, .apiMetrics, .pipelineSummary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+  .headerActions button { min-height: 44px; }
+  .savedReports { padding: .85rem; }
+  .timestamp { line-height: 1.6; flex-wrap: wrap; }
+  .tableWrap { max-width: 100%; }
+}

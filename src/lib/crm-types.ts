@@ -148,6 +148,7 @@ export type CrmWorkspace = {
   recentActivities: CrmActivity[];
   migrationReady: boolean;
   capabilities: {
+    permanentLeadDeletion?: boolean;
     emailSending: boolean;
     whatsappSending: boolean;
     whatsappTemplateSending: boolean;

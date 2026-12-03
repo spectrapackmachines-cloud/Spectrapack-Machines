@@ -1,0 +1,68 @@
+{
+  "name": "spectra-crm-desktop",
+  "version": "1.0.0",
+  "description": "Spectra Pack Machines CRM for Windows staff and administrators",
+  "author": "Spectra Pack Machines",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "build": "electron-builder --win nsis portable --x64",
+    "smoke": "node smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.spectrapackmachines.crm.desktop",
+    "productName": "Spectra CRM",
+    "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "directories": {
+      "output": "../artifacts/desktop"
+    },
+    "files": [
+      "main.cjs",
+      "policy.cjs",
+      "notifications.cjs",
+      "preload.cjs",
+      "offline.html",
+      "location.ps1",
+      "icon.ico",
+      "icon.png"
+    ],
+    "asarUnpack": ["location.ps1"],
+    "win": {
+      "icon": "icon.ico",
+      "executableName": "Spectra CRM",
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "Spectra-CRM-Desktop-${version}-${arch}.${ext}",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "artifactName": "Spectra-CRM-Desktop-${version}-${arch}-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Spectra CRM",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "portable": { "artifactName": "Spectra-CRM-Desktop-${version}-${arch}-Portable.${ext}" }
+  }
+}

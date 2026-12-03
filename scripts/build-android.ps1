@@ -35,55 +35,57 @@ foreach ($taskPackage in $taskPackages) {
     $taskDestination = Join-Path $taskTools $taskPackage.Folder
     if (!(Test-Path -LiteralPath $taskDestination)) { Expand-Archive -LiteralPath $taskArchive -DestinationPath $taskDestination }
 }
+
 $taskAndroidJar = (Get-ChildItem -LiteralPath (Join-Path $taskTools 'platform') -Filter android.jar -Recurse | Select-Object -First 1).FullName
 $taskAapt = (Get-ChildItem -LiteralPath (Join-Path $taskTools 'build-tools') -Filter aapt2.exe -Recurse | Select-Object -First 1).FullName
 $taskBin = Split-Path -Parent $taskAapt
 if (!$taskAndroidJar -or !$taskAapt) { throw 'Android SDK tools were not found.' }
-foreach ($taskFolder in @('generated','classes','dex','policy-tests')) { New-Item -ItemType Directory -Force -Path (Join-Path $taskBuild $taskFolder) | Out-Null }
-
+if (!(Test-Path -LiteralPath (Join-Path $taskSigning 'signing.json')) -or !(Test-Path -LiteralPath (Join-Path $taskSigning 'spectra-crm.p12'))) { throw 'Restore the existing private Android signing identity before building an update. Do not generate a replacement key.' }
+New-Item -ItemType Directory -Force -Path (Join-Path $taskBuild 'policy-tests') | Out-Null
 Invoke-Checked 'javac' @('--release','8','-d',"$taskBuild/policy-tests","$taskSource/java/com/spectrapackmachines/crm/CrmUrls.java","$taskProject/android/tests/CrmUrlsTest.java")
 Invoke-Checked 'java' @('-cp',"$taskBuild/policy-tests",'com.spectrapackmachines.crm.CrmUrlsTest')
 Push-Location $taskProject
 try { Invoke-Checked 'node' @('android/tests/exports.test.cjs'); Invoke-Checked 'node' @('android/tests/mobile.test.cjs') } finally { Pop-Location }
 
-Invoke-Checked $taskAapt @('compile','--dir',"$taskSource/res",'-o',"$taskBuild/resources.zip")
-Invoke-Checked $taskAapt @('link','-o',"$taskBuild/unsigned.apk",'-I',$taskAndroidJar,'--manifest',"$taskSource/AndroidManifest.xml",'--java',"$taskBuild/generated",'--min-sdk-version','26','--target-sdk-version','36','-R',"$taskBuild/resources.zip",'--auto-add-overlay')
-$taskJava = @(Get-ChildItem "$taskSource/java","$taskBuild/generated" -Filter *.java -Recurse | ForEach-Object FullName)
-Invoke-Checked 'javac' (@('--release','8','-encoding','UTF-8','-classpath',$taskAndroidJar,'-d',"$taskBuild/classes") + $taskJava)
-$taskClasses = @(Get-ChildItem "$taskBuild/classes" -Filter *.class -Recurse | ForEach-Object FullName)
-Invoke-Checked "$taskBin/d8.bat" (@('--release','--min-api','26','--lib',$taskAndroidJar,'--output',"$taskBuild/dex") + $taskClasses)
-
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$taskZip = [IO.Compression.ZipFile]::Open("$taskBuild/unsigned.apk", [IO.Compression.ZipArchiveMode]::Update)
-try {
-    foreach ($taskDex in (Get-ChildItem "$taskBuild/dex" -Filter *.dex)) { [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($taskZip,$taskDex.FullName,$taskDex.Name) | Out-Null }
-    foreach ($taskAsset in (Get-ChildItem "$taskSource/assets" -File)) { [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($taskZip,$taskAsset.FullName,"assets/$($taskAsset.Name)") | Out-Null }
-} finally { $taskZip.Dispose() }
-Invoke-Checked "$taskBin/zipalign.exe" @('-f','4',"$taskBuild/unsigned.apk","$taskBuild/aligned.apk")
-
-$taskKey = Join-Path $taskSigning 'spectra-crm.p12'
-$taskSecrets = Join-Path $taskSigning 'signing.json'
-if (!(Test-Path -LiteralPath $taskSecrets)) {
-    if (Test-Path -LiteralPath $taskKey) { throw 'Existing signing identity found without its password file; restore the original file.' }
-    $taskBytes = New-Object byte[] 32
-    [Security.Cryptography.RandomNumberGenerator]::Fill($taskBytes)
-    @{storePassword=[Convert]::ToBase64String($taskBytes);alias='spectra-crm'} | ConvertTo-Json | Set-Content -LiteralPath $taskSecrets -Encoding utf8
+$taskSdk = Join-Path $taskTools 'sdk'
+New-Item -ItemType Directory -Force -Path (Join-Path $taskSdk 'platforms'),(Join-Path $taskSdk 'build-tools') | Out-Null
+$taskPlatform = Join-Path $taskSdk 'platforms/android-36'
+if (!(Test-Path -LiteralPath $taskPlatform)) { New-Item -ItemType Junction -Path $taskPlatform -Target (Split-Path -Parent $taskAndroidJar) | Out-Null }
+$taskBuildTools = Join-Path $taskSdk 'build-tools/36.0.0'
+if (!(Test-Path -LiteralPath $taskBuildTools)) { New-Item -ItemType Junction -Path $taskBuildTools -Target $taskBin | Out-Null }
+$taskPlatformTools = Join-Path $taskTools 'platform-tools-package/platform-tools'
+if ((Test-Path -LiteralPath $taskPlatformTools) -and !(Test-Path -LiteralPath (Join-Path $taskSdk 'platform-tools'))) { New-Item -ItemType Junction -Path (Join-Path $taskSdk 'platform-tools') -Target $taskPlatformTools | Out-Null }
+$taskGradleDirectory = Join-Path $taskProject '.toolchains/gradle'
+$taskGradleArchive = Join-Path $taskGradleDirectory 'gradle-8.13-bin.zip'
+New-Item -ItemType Directory -Force -Path $taskGradleDirectory | Out-Null
+if (!(Test-Path -LiteralPath $taskGradleArchive)) {
+    if ($SkipDownload) { throw 'Missing Gradle archive.' }
+    Invoke-WebRequest -Uri 'https://services.gradle.org/distributions/gradle-8.13-bin.zip' -OutFile $taskGradleArchive
 }
-$taskIdentity = Get-Content -LiteralPath $taskSecrets -Raw | ConvertFrom-Json
-$env:SPECTRA_APK_SIGNING_PASS = $taskIdentity.storePassword
+$taskExpected = (Invoke-RestMethod -Uri 'https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256').Trim()
+if ((Get-FileHash -LiteralPath $taskGradleArchive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $taskExpected) { throw 'Gradle verification failed.' }
+$taskGradle = Join-Path $taskGradleDirectory 'gradle-8.13'
+if (!(Test-Path -LiteralPath $taskGradle)) { Expand-Archive -LiteralPath $taskGradleArchive -DestinationPath $taskGradleDirectory }
+$taskOldAndroidHome = $env:ANDROID_HOME
+$taskOldGradleHome = $env:GRADLE_USER_HOME
 try {
-    if (!(Test-Path -LiteralPath $taskKey)) {
-        Invoke-Checked 'keytool' @('-genkeypair','-storetype','PKCS12','-keystore',$taskKey,'-alias',$taskIdentity.alias,'-keyalg','RSA','-keysize','3072','-sigalg','SHA256withRSA','-validity','10000','-dname','CN=Spectra Pack Machines,O=Spectra Pack Machines,C=IN','-storepass:env','SPECTRA_APK_SIGNING_PASS','-keypass:env','SPECTRA_APK_SIGNING_PASS','-noprompt')
-    }
-    $taskManifest = [xml](Get-Content -LiteralPath "$taskSource/AndroidManifest.xml" -Raw)
-    $taskVersion = $taskManifest.manifest.GetAttribute('versionName','http://schemas.android.com/apk/res/android')
-    $taskApkName = "Spectra-CRM-$taskVersion.apk"
-    $taskApk = Join-Path $taskArtifacts $taskApkName
-    Invoke-Checked "$taskBin/apksigner.bat" @('sign','--ks',$taskKey,'--ks-key-alias',$taskIdentity.alias,'--ks-pass','env:SPECTRA_APK_SIGNING_PASS','--key-pass','env:SPECTRA_APK_SIGNING_PASS','--out',$taskApk,"$taskBuild/aligned.apk")
-    Invoke-Checked "$taskBin/apksigner.bat" @('verify','--verbose','--print-certs',$taskApk)
-    Invoke-Checked "$taskBin/zipalign.exe" @('-c','4',$taskApk)
-    Invoke-Checked "$taskBin/aapt.exe" @('dump','badging',$taskApk)
-    $taskHash = (Get-FileHash -LiteralPath $taskApk -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$taskHash  $taskApkName" | Set-Content -LiteralPath "$taskApk.sha256" -Encoding ascii
-    Write-Output "APK ready: $taskApk"
-} finally { Remove-Item Env:SPECTRA_APK_SIGNING_PASS -ErrorAction SilentlyContinue }
+    $env:ANDROID_HOME = $taskSdk
+    $env:GRADLE_USER_HOME = Join-Path $taskGradleDirectory 'cache'
+    Invoke-Checked (Join-Path $taskGradle 'bin/gradle.bat') @('-p',(Join-Path $taskProject 'android'),'assembleRelease','--console=plain','--no-daemon')
+} finally { $env:ANDROID_HOME = $taskOldAndroidHome; $env:GRADLE_USER_HOME = $taskOldGradleHome }
+$taskMetadata = Get-Content -LiteralPath (Join-Path $taskProject 'android/app/build/outputs/apk/release/output-metadata.json') -Raw | ConvertFrom-Json
+$taskVersion = $taskMetadata.elements[0].versionName
+$taskVersionCode = $taskMetadata.elements[0].versionCode
+$taskApkName = "Spectra-CRM-$taskVersion.apk"
+$taskApk = Join-Path $taskArtifacts $taskApkName
+Copy-Item -LiteralPath (Join-Path $taskProject 'android/app/build/outputs/apk/release/app-release.apk') -Destination $taskApk -Force
+Invoke-Checked "$taskBin/apksigner.bat" @('verify','--verbose','--print-certs',$taskApk)
+Invoke-Checked "$taskBin/zipalign.exe" @('-c','4',$taskApk)
+$taskHash = (Get-FileHash -LiteralPath $taskApk -Algorithm SHA256).Hash.ToLowerInvariant()
+"$taskHash  $taskApkName" | Set-Content -LiteralPath "$taskApk.sha256" -Encoding ascii
+$taskPublic = Join-Path $taskProject 'public/downloads'
+New-Item -ItemType Directory -Force -Path $taskPublic | Out-Null
+Copy-Item -LiteralPath $taskApk -Destination (Join-Path $taskPublic $taskApkName) -Force
+Copy-Item -LiteralPath "$taskApk.sha256" -Destination (Join-Path $taskPublic "$taskApkName.sha256") -Force
+@{versionCode=$taskVersionCode;versionName=$taskVersion;url="https://spectrapackmachines.com/downloads/$taskApkName";sha256=$taskHash;notes='Clear lead sources and arrival dates, day/week filters, customer interest, admin WhatsApp sharing, phone alerts and verified app updates.'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskPublic 'android-release.json') -Encoding utf8
+Write-Output "Signed APK and update manifest ready: $taskApk"

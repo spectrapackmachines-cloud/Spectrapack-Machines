@@ -19,6 +19,7 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
     private TextView errorMessage;
     private CrmDownloads downloads;
     private CrmMobileBridge mobile;
+    private CrmUpdates updates;
     private ValueCallback<Uri[]> upload;
     private File pendingExport;
 
@@ -47,10 +48,13 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
         findViewById(R.id.retry).setOnClickListener(view -> reload());
         downloads = new CrmDownloads(this, this);
         mobile = new CrmMobileBridge(this, web, this::launchContact);
+        updates = new CrmUpdates(this);
         configureWebView();
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         String last = state == null ? null : state.getString("crmPath");
-        web.loadUrl(last != null && CrmUrls.isCrmPage(last) ? last : CrmUrls.HOME);
+        String notificationLead=getIntent().getStringExtra("leadId");
+        web.loadUrl(notificationLead!=null&&notificationLead.matches("[a-fA-F0-9-]{36}")?CrmUrls.HOME+"?lead="+notificationLead:last != null && CrmUrls.isCrmPage(last) ? last : CrmUrls.HOME);
+        updates.check(false);
     }
 
     @SuppressWarnings("SetJavaScriptEnabled")
@@ -68,7 +72,10 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setSupportMultipleWindows(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " SpectraCRM/1.1");
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(false);
+        settings.setSupportZoom(false);
+        settings.setUserAgentString(settings.getUserAgentString() + " SpectraCRM/1.3");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new CrmWebClient(this, downloads, mobile));
@@ -106,7 +113,7 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
     }
 
     @Override public void loading() { errorPanel.setVisibility(View.GONE); progress.setVisibility(View.VISIBLE); }
-    @Override public void finished(boolean success) { progress.setVisibility(View.GONE); if (success) errorPanel.setVisibility(View.GONE); findViewById(R.id.toolbar).setVisibility(web.getUrl() != null && web.getUrl().contains("/admin/mobile") ? View.GONE : View.VISIBLE); }
+    @Override public void finished(boolean success) { progress.setVisibility(View.GONE); if (success) errorPanel.setVisibility(View.GONE); findViewById(R.id.toolbar).setVisibility(CrmUrls.isCrmPage(web.getUrl()) ? View.GONE : View.VISIBLE); }
     @Override public void error(String message) { progress.setVisibility(View.GONE); errorMessage.setText(message); errorPanel.setVisibility(View.VISIBLE); }
     @Override public void failed(String message) { if (!isFinishing()) Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
@@ -173,8 +180,10 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
         super.onSaveInstanceState(state);
     }
     @Override protected void onPause() { mobile.pause(); web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (mobile != null) mobile.resume(); }
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) { super.onRequestPermissionsResult(request, permissions, results); if (request == CrmMobileBridge.LOCATION_PERMISSION) mobile.permissionsResult(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (mobile != null) mobile.resume(); if(updates!=null)updates.resume(); }
+    void checkUpdate() { updates.check(true); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent);setIntent(intent);String id=intent.getStringExtra("leadId");if(id!=null&&id.matches("[a-fA-F0-9-]{36}"))web.loadUrl(CrmUrls.HOME+"?lead="+id); }
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) { super.onRequestPermissionsResult(request, permissions, results); if (request == CrmMobileBridge.LOCATION_PERMISSION) mobile.permissionsResult();if(request==CrmPush.PERMISSION)mobile.pushPermissionsResult(); }
     @Override protected void onDestroy() {
         if (upload != null) upload.onReceiveValue(null);
         mobile.detach(); downloads.close(); web.stopLoading(); web.destroy(); super.onDestroy();

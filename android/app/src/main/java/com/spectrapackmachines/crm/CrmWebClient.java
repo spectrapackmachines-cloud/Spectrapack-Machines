@@ -27,6 +27,7 @@ final class CrmWebClient extends WebViewClient {
     }
 
     @Override public void onPageStarted(WebView view, String address, Bitmap icon) {
+        if(CrmUrls.isLogin(address))CrmPush.disable(view.getContext());
         failed = false;
         downloads.detach();
         mobile.detach();

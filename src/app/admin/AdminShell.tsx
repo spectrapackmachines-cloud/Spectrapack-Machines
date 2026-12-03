@@ -1,11 +1,12 @@
 'use client';
 
 import type { Session } from 'next-auth';
+import { disablePhoneAlerts } from '@/components/admin/MobileAppSettings';
 import { SessionProvider, signOut, useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   CalendarDays,
@@ -15,6 +16,9 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  ArrowLeft,
+  MoreHorizontal,
+  ShieldCheck,
   Package,
   Users,
 } from 'lucide-react';
@@ -36,8 +40,10 @@ function AdminShellInner({
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
 
   const handleSignOut = async () => {
+    await disablePhoneAlerts().catch(() => undefined);
     setSidebarOpen(false);
     if (canAccessDeveloper) {
       await fetch('/api/admin/developer/pin', {
@@ -56,6 +62,30 @@ function AdminShellInner({
       window.location.assign('/admin/login');
     }
   }, [pathname, status]);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const previous = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    document.body.style.overflow = 'hidden';
+    sidebarRef.current?.querySelector<HTMLAnchorElement>('a[href]')?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarOpen(false);
+      if (event.key === 'Tab') {
+        const controls = sidebarRef.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled)');
+        if (!controls?.length) return;
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    };
+    window.addEventListener('keydown', close);
+    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', close); if (previousFocus instanceof HTMLElement) previousFocus.focus(); };
+  }, [sidebarOpen]);
 
   const hiddenSiteChrome = (
     <style jsx global>{`
@@ -103,11 +133,18 @@ function AdminShellInner({
       ]
     : [{ href: '/admin/leads', icon: <Users size={20} />, label: 'My Sales CRM' }];
 
+  const mobileItems = [
+    { href: '/admin/mobile', label: 'Leads', icon: Users },
+    ...(ownerAccess ? [{ href: '/admin/integrations', label: 'Ads', icon: Activity }, { href: '/admin/meetings', label: 'Meetings', icon: CalendarDays }] : []),
+    ...(canAccessDeveloper ? [{ href: '/admin/developer', label: 'Developer', icon: ShieldCheck }] : []),
+  ];
+  const pageName = navItems.find(item => isNavItemActive(item.href))?.label || 'Workspace';
+
   return (
     <div className={styles.adminLayout}>
       {hiddenSiteChrome}
 
-      <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''}`}>
+      <aside ref={sidebarRef} id="admin-navigation" className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''}`}>
         <div className={styles.sidebarHeader}>
           <div className={styles.logoImageWrap}>
             <Image
@@ -157,23 +194,30 @@ function AdminShellInner({
 
       <div className={styles.mainContent}>
         <header className={styles.topBar}>
+          <Link href="/admin/mobile?tab=workspace" className={styles.backToApp} aria-label="Back to mobile workspace"><ArrowLeft size={22}/></Link>
           <button
             type="button"
             className={styles.menuToggle}
             aria-label="Toggle admin navigation"
             aria-expanded={sidebarOpen}
+            aria-controls="admin-navigation"
             onClick={() => setSidebarOpen((open) => !open)}
           >
             <Menu size={24} />
           </button>
-          <span className={styles.workspaceTitle}>Spectra Pack <span>/</span> Sales workspace</span>
-          <WorkTrackingStatus />
+          <span className={styles.workspaceTitle}><span className={styles.desktopTitle}>Spectra Pack / </span>{pageName}</span>
+          <div className={styles.desktopTracking}><WorkTrackingStatus /></div>
           <Link href="/" className={styles.viewSite} target="_blank" rel="noopener noreferrer">
             View Website →
           </Link>
         </header>
         <div className={styles.contentArea}>{children}</div>
       </div>
+
+      <nav className={styles.mobileTabs} aria-label="App navigation">
+        {mobileItems.map(({href,label,icon:Icon}) => <Link key={href} href={href} aria-current={isNavItemActive(href) ? 'page' : undefined}><Icon size={22}/><span>{label}</span></Link>)}
+        <button type="button" onClick={() => setSidebarOpen(open => !open)} aria-expanded={sidebarOpen} aria-controls="admin-navigation"><MoreHorizontal size={22}/><span>More</span></button>
+      </nav>
 
       {sidebarOpen && (
         <button
@@ -186,6 +230,7 @@ function AdminShellInner({
     </div>
   );
 }
+
 
 export default function AdminShell({
   children,

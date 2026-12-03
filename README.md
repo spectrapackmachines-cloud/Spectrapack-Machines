@@ -1,5 +1,7 @@
 # Spectra Pack Machines
 
+Windows staff/admin application: see [desktop/README.md](desktop/README.md). Build its Setup and portable EXE with `pwsh -File scripts/build-desktop.ps1`. It uses the live CRM, includes native lead/assignment/follow-up notifications and keeps running in the system tray when the window is closed.
+
 Industrial lead-generation website and internal CMS for Spectra Pack Machines. The project combines a public product catalog, SEO landing pages, blog publishing, enquiry capture, meeting scheduling, automated emails, and an authenticated admin dashboard backed by Supabase.
 
 ## Portfolio Import Sheet
