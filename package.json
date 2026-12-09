@@ -11,6 +11,8 @@
     "verify:attribution": "tsx scripts/verify-attribution.ts",
     "verify:crm": "tsx scripts/verify-crm-security.ts",
     "verify:integrations": "tsx scripts/verify-integrations.ts",
+    "verify:ad-lead-recovery": "node scripts/verify-ad-lead-recovery.cjs",
+    "verify:mobile-growth": "node scripts/verify-mobile-growth.cjs",
     "verify:auth:e2e": "node scripts/verify-auth-e2e.mjs",
     "verify:seo": "node scripts/verify-seo.mjs",
     "verify:editorial": "tsx scripts/verify-editorial.ts",
@@ -42,6 +44,7 @@
     "twilio": "^6.1.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.0",

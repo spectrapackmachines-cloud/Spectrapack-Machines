@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/ads-sync", "schedule": "15 2 * * *" }],
+  "crons": [
+    { "path": "/api/cron/ads-sync", "schedule": "15 2 * * *" },
+    { "path": "/api/cron/lead-sync", "schedule": "30 2 * * *" },
+    { "path": "/api/cron/lead-notifications", "schedule": "45 2 * * *" }
+  ],
   "env": {
     "DEVELOPER_OWNER_USER_ID": "cb10022d-c645-4ed3-acc0-b8a4895a1293",
     "DEVELOPER_ADMIN_NAME": "dipanshu",

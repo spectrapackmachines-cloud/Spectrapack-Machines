@@ -11,6 +11,9 @@ import {
   readCrmInput,
 } from '@/lib/crm-http';
 import { enforceMappedRateLimit } from '@/lib/rate-limit';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth-options';
+import { getDeveloperAccess } from '@/lib/developer-access';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -21,6 +24,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const workspace = await getCrmWorkspace(viewer, Number(req.nextUrl.searchParams.get('offset') || '0'));
+    workspace.capabilities.permanentLeadDeletion = viewer.canManageTeam && (await getDeveloperAccess(await getServerSession(authOptions))).allowed;
     return NextResponse.json(workspace, { headers: CRM_PRIVATE_HEADERS });
   } catch (error) {
     return crmErrorResponse(error);

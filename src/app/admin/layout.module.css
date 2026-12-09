@@ -130,3 +130,25 @@
   .topBar { padding: 0.7rem 0.9rem; }
   .workspaceTitle { margin-right: auto; margin-left: 0.55rem; }
 }
+.backToApp, .mobileTabs { display: none; }
+.mainContent { min-width: 0; }
+.contentArea { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .adminLayout { min-height: 100dvh; background: #f3f6f3; }
+  .mainContent { width: 100%; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .topBar { min-height: 64px; gap: .5rem; background: #063c32; color: white; padding: .5rem .75rem; }
+  .workspaceTitle { color: #fff; font-size: .95rem; margin-left: 0; }
+  .desktopTitle, .desktopTracking, .viewSite, .menuToggle { display: none; }
+  .backToApp { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; color: #fff; border-radius: 10px; }
+  .contentArea { padding: 1rem .85rem; }
+  .contentArea input, .contentArea select, .contentArea textarea { font-size: 16px; max-width: 100%; }
+  .contentArea button, .contentArea :global(.btn) { min-height: 44px; touch-action: manipulation; }
+  .sidebar { height: 100dvh; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); visibility: hidden; }
+  .sidebarOpen { visibility: visible; }
+  .sidebarNav { overflow-y: auto; }
+  .navItem, .logoutBtn { min-height: 48px; }
+  .mobileTabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 80; display: flex; justify-content: space-around; padding-bottom: env(safe-area-inset-bottom); min-height: 72px; background: white; border-top: 1px solid #dce6df; }
+  .mobileTabs a, .mobileTabs button { display: flex; flex: 1 1 0; min-width: 0; min-height: 72px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 0; background: white; color: #637c70; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+  .mobileTabs [aria-current=page] { color: #075b45; background: #edf5ef; }
+  .mobileTabs :focus-visible, .backToApp:focus-visible { outline: 2px solid #549d7f; outline-offset: -3px; }
+}

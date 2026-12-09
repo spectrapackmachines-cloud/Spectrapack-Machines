@@ -19,6 +19,7 @@ import {
   Phone,
   RefreshCw,
   LockKeyhole,
+  KeyRound,
   ShieldCheck,
   TrendingUp,
   TriangleAlert,
@@ -30,6 +31,8 @@ import { LEAD_STATUSES, LEAD_STATUS_LABELS } from '@/lib/lead-status';
 import styles from './page.module.css';
 import WorkforcePanel from './WorkforcePanel';
 import GrowthOverview from './GrowthOverview';
+import LiveGrowthPanel from './LiveGrowthPanel';
+import StaffPasswords from './StaffPasswords';
 
 type DeveloperPanelClientProps = {
   initialData: DeveloperPanelData;
@@ -167,6 +170,7 @@ export default function DeveloperPanelClient({ initialData }: DeveloperPanelClie
           </p>
         </div>
         <div className={styles.headerActions}>
+          <a href="#staff-passwords" className={styles.sectionLink}><KeyRound size={16} /> Staff passwords</a>
           <button
             type="button"
             className={styles.lockButton}
@@ -195,8 +199,10 @@ export default function DeveloperPanelClient({ initialData }: DeveloperPanelClie
       <div className={styles.timestamp}>
         <Clock3 size={14} /> Last generated {formatDateTime(data.generatedAt)}
       </div>
-      <GrowthOverview data={data.growth} onRefresh={refresh}/>
+      <LiveGrowthPanel />
+      <details className={styles.savedReports}><summary>Saved reports, billing snapshots & AI audit</summary><GrowthOverview data={data.growth} onRefresh={refresh}/></details>
       <WorkforcePanel />
+      <StaffPasswords />
 
       {data.access.fallbackWarning && (
         <div className={`${styles.notice} ${styles.warningNotice}`}>

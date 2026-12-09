@@ -2,12 +2,39 @@ export const IMPORT_LIMIT = 200;
 export const IMPORT_FIELDS = ['name', 'phone', 'email', 'company', 'machineInterest', 'message'] as const;
 export type ImportField = typeof IMPORT_FIELDS[number];
 export type ImportLead = Record<ImportField, string>;
+export type ImportDetail = {
+  row: number;
+  name: string;
+  phone: string;
+  email: string;
+  status: 'imported' | 'assigned' | 'already_assigned' | 'conflict' | 'unassigned';
+  assigneeName: string;
+  leadId?: string | null;
+};
+export type ImportResult = { imported: number; assigned: number; skipped: number; details: ImportDetail[] };
+
+export const IMPORT_STATUS_LABELS: Record<ImportDetail['status'], string> = {
+  imported: 'New lead created', assigned: 'Existing lead assigned',
+  already_assigned: 'Already assigned', conflict: 'Multiple CRM matches — review needed',
+  unassigned: 'Unassigned — review needed',
+};
+
+export function importCellText(value: unknown): string {
+  if (value == null) return '';
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value !== 'object') return String(value);
+  const cell = value as { richText?: { text: unknown }[]; text?: unknown; result?: unknown };
+  if (Array.isArray(cell.richText)) return cell.richText.map(part => importCellText(part.text)).join('');
+  if (cell.text != null) return importCellText(cell.text);
+  if (cell.result != null) return importCellText(cell.result);
+  return '';
+}
 
 export function suggestImportField(header: string): ImportField | '' {
   const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, '');
   const aliases: Record<ImportField, string[]> = {
     name: ['name', 'customername', 'fullname', 'firstname', 'contactname', 'leadname'],
-    phone: ['phone', 'phonenumber', 'mobile', 'mobilenumber', 'contactnumber', 'telephone'],
+    phone: ['phone', 'phonenumber', 'mobile', 'mobilenumber', 'contactnumber', 'contactno', 'contact', 'telephone'],
     email: ['email', 'emailaddress', 'emailid'],
     company: ['company', 'companyname', 'business', 'businessname'],
     machineInterest: ['machine', 'machineinterest', 'product', 'productinterest', 'requirement', 'whatproductdoyouwanttoshrinkwrap', 'whatproductdoyoupack'],
@@ -17,8 +44,10 @@ export function suggestImportField(header: string): ImportField | '' {
 }
 
 export function importContactKeys(lead: { email?: string | null; phone?: string | null }) {
-  let phone = (lead.phone || '').replace(/\D/g, '');
-  if (phone.length === 10) phone = `91${phone}`;
+  const raw = (lead.phone || '').trim().replace(/^00/, '+');
+  let phone = raw.replace(/\D/g, '');
+  if (phone.length === 11 && phone.startsWith('0')) phone = `91${phone.slice(1)}`;
+  else if (phone.length === 10 && !raw.startsWith('+')) phone = `91${phone}`;
   return [lead.email?.trim() ? `email:${lead.email.trim().toLowerCase()}` : '', phone ? `phone:${phone}` : ''].filter(Boolean);
 }
 

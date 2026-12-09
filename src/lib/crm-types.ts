@@ -119,6 +119,8 @@ export type CrmLead = {
   createdBy: string;
   creatorName: string;
   nextFollowUpAt: string | null;
+  quotationSentAt?: string | null;
+  assignedAt?: string | null;
   firstContactedAt: string | null;
   lastContactedAt: string | null;
   lastActivityAt: string | null;
@@ -148,6 +150,7 @@ export type CrmWorkspace = {
   recentActivities: CrmActivity[];
   migrationReady: boolean;
   capabilities: {
+    permanentLeadDeletion?: boolean;
     emailSending: boolean;
     whatsappSending: boolean;
     whatsappTemplateSending: boolean;
