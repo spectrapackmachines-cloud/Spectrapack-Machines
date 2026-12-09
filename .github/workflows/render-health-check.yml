@@ -1,0 +1,25 @@
+name: Render health check
+
+on:
+  schedule:
+    # Every ten minutes, offset from the busy start of each hour.
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: render-health-check
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check Render health endpoint
+        run: >-
+          curl --fail --silent --show-error
+          --connect-timeout 15 --max-time 90
+          --retry 2 --retry-delay 5
+          https://spectrapack-machines.onrender.com/api/health
