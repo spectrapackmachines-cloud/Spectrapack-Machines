@@ -1,8 +1,8 @@
 const { spawn } = require('node:child_process');
 
-// Keep authentication on the Render URL until the custom domain is cut over.
-// Set RENDER_AUTH_ORIGIN to the custom domain after DNS and TLS are verified.
-const authOrigin = process.env.RENDER_AUTH_ORIGIN || process.env.RENDER_EXTERNAL_URL;
+// The custom domain is verified on Render. Keep authentication on the configured
+// public site origin; RENDER_AUTH_ORIGIN remains available as an explicit override.
+const authOrigin = process.env.RENDER_AUTH_ORIGIN || process.env.SITE_ORIGIN || process.env.RENDER_EXTERNAL_URL;
 if (authOrigin) {
   process.env.NEXTAUTH_URL = authOrigin;
   process.env.AUTH_URL = authOrigin;
