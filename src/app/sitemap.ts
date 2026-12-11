@@ -7,6 +7,7 @@ import { COMPANY_INFO, SEO_CITIES, SEO_CITY_MARKETS, groupProductsByCategory } f
 import { INDIA_STATE_MARKETS } from '@/lib/india-markets';
 import { MODEL_GUIDE_PROFILES, MODEL_GUIDE_TOPICS, modelGuideHref } from '@/lib/model-guides';
 import { PACKAGING_SOLUTIONS, PACKAGING_SOLUTIONS_UPDATED_AT } from '@/lib/packaging-solutions';
+import { MACHINE_DETAILS_UPDATED_AT, machineDetailsModifiedAt } from '@/lib/machine-purchase-details';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = COMPANY_INFO.website;
@@ -36,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '', '/about', '/services', '/solutions', '/contact', '/clients', '/blog', '/machines', '/locations', '/schedule-meeting', '/packaging-machines', '/packaging-machines/international', '/privacy-policy'
   ].map((path) => ({
     url: `${baseUrl}${path}`,
-    lastModified: path === '/blog' ? blogs.reduce<Date | undefined>((latest, blog) => { const updated = asValidDate(blog.updatedAt || blog.createdAt); return updated && (!latest || updated > latest) ? updated : latest; }, undefined) : ['', '/about', '/services', '/solutions'].includes(path) ? new Date(PACKAGING_SOLUTIONS_UPDATED_AT) : undefined,
+    lastModified: path === '/machines' ? new Date(MACHINE_DETAILS_UPDATED_AT) : path === '/blog' ? blogs.reduce<Date | undefined>((latest, blog) => { const updated = asValidDate(blog.updatedAt || blog.createdAt); return updated && (!latest || updated > latest) ? updated : latest; }, undefined) : ['', '/about', '/services', '/solutions'].includes(path) ? new Date(PACKAGING_SOLUTIONS_UPDATED_AT) : undefined,
     changeFrequency: 'weekly' as const,
     priority: path === '' ? 1 : 0.8,
   }));
@@ -44,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Product pages
   const productPages = products.map((p) => ({
     url: `${baseUrl}/products/${p.slug}`,
-    lastModified: asValidDate(p.updatedAt || p.createdAt),
+    lastModified: machineDetailsModifiedAt(p.slug, p.updatedAt || p.createdAt),
     images: imageUrls([p.image, ...(p.gallery || [])]),
     changeFrequency: 'monthly' as const,
     priority: 0.9,

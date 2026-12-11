@@ -9,6 +9,7 @@ import {
   type ProductData,
 } from './data';
 import { normalizeStoredPhone } from './phone';
+import { machineSpecificationDisplay } from './machine-specification-display';
 import { normalizeLeadAttribution as normalizeAttributionInput } from './lead-attribution';
 import {
   canonicalizeProductSlug,
@@ -1091,7 +1092,7 @@ const cachedPublicProducts = unstable_cache(
 
 export async function listProducts(options?: ReadQueryOptions) {
   if (options?.publishedOnly && options.access !== 'admin') {
-    return cachedPublicProducts();
+    return (await cachedPublicProducts()).map(machineSpecificationDisplay);
   }
 
   return loadProducts(options);
@@ -1149,7 +1150,8 @@ const cachedPublicProductBySlug = unstable_cache(
 
 export async function getProductBySlug(slug: string, options?: ReadQueryOptions) {
   if (options?.publishedOnly && options.access !== 'admin') {
-    return cachedPublicProductBySlug(slug);
+    const product = await cachedPublicProductBySlug(slug);
+    return product ? machineSpecificationDisplay(product) : null;
   }
 
   return loadProductBySlug(slug, options);

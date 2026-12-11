@@ -13,13 +13,16 @@ import { trackAnalyticsEvent } from '@/lib/analytics';
 import { CheckCircle, ChevronDown, ArrowRight, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import styles from './page.module.css';
+import { machinePriceSummary, type MachinePriceGuidance } from '@/lib/machine-price-guidance';
 
 export default function ProductPageClient({
   product,
   allProducts,
+  pricing,
 }: {
   product: ProductData;
   allProducts: ProductData[];
+  pricing?: MachinePriceGuidance;
 }) {
   const categoryHref = `/products/category/${product.categorySlug || categoryToSlug(product.category)}`;
   const [form, setForm] = useState({
@@ -133,6 +136,16 @@ export default function ProductPageClient({
                 <h1 className={styles.heroTitle}>{product.title}</h1>
                 <p className={styles.heroLead}>{product.shortDesc}</p>
                 <p className={styles.heroDesc}>{product.description}</p>
+                {pricing && <div className={styles.priceSummary}>
+                  <strong>{machinePriceSummary(pricing)}</strong>
+                  <span>{pricing.scope === 'components' ? 'See separate station guide prices and complete-system scope below.' : 'Indicative price. Confirm the selected configuration and charges in the quotation.'}</span>
+                </div>}
+                <nav className={styles.detailLinks} aria-label="Product information">
+                  <a href="#technical-specifications">Technical specifications</a>
+                  <a href="#machine-requirements">Installation requirements</a>
+                  <a href="#machine-buying-guide">Price guide</a>
+                  <a href="#product-enquiry">Request quotation</a>
+                </nav>
                 <div className={styles.heroActions}>
                   <a href={`https://wa.me/${COMPANY_INFO.whatsapp}?text=${encodeURIComponent(`Hi, I'm interested in ${product.title}. Please share details.`)}`}
                     className="btn btn-accent btn-lg" target="_blank" rel="noopener noreferrer"
@@ -188,7 +201,7 @@ export default function ProductPageClient({
       </section>
 
       {/* Specs */}
-      <section className="section section-alt">
+      <section id="technical-specifications" className="section section-alt">
         <div className="container">
           <AnimatedSection>
             <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
@@ -245,7 +258,7 @@ export default function ProductPageClient({
       )}
 
       {/* Enquiry Form */}
-      <section className="section section-dark">
+      <section id="product-enquiry" className="section section-dark">
         <div className="container">
           <div className={styles.enquiryGrid}>
             <AnimatedSection direction="left">

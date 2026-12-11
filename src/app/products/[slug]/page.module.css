@@ -29,6 +29,12 @@
 .heroLead { font-size: 1rem; font-weight: 600; color: var(--primary); line-height: 1.7; margin-bottom: 0.75rem; }
 .heroDesc { font-size: 1rem; color: var(--text-secondary); line-height: 1.8; margin-bottom: 1.5rem; }
 .heroActions { display: flex; gap: 1rem; flex-wrap: wrap; }
+.priceSummary { display:grid; gap:0.25rem; padding:1rem 0; color:var(--primary); }
+.priceSummary strong { font-size:1.25rem; line-height:1.5; overflow-wrap:anywhere; }
+.priceSummary span { font-size:0.875rem; color:var(--text-secondary); }
+.detailLinks { display:flex; flex-wrap:wrap; gap:0.25rem 1rem; margin:0 0 1.25rem; }
+.detailLinks a { display:inline-flex; align-items:center; min-height:44px; color:var(--primary); font-size:0.875rem; text-decoration:underline; text-underline-offset:0.2em; }
+.detailLinks a:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .heroImage { display: flex; justify-content: center; }
 .imageCard {
   position: relative;
