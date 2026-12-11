@@ -17,7 +17,11 @@ export const isCrmUuid = (value: unknown): value is string =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
 /** Browser cookie mutations need positive same-origin evidence and JSON. */
-export const isTrustedCrmRequest = (headers: Headers, requestOrigin: string) => {
+export const isTrustedCrmRequest = (
+  headers: Headers,
+  requestOrigin: string,
+  configuredPublicOrigin?: string,
+) => {
   if (headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return false;
   }
@@ -26,7 +30,13 @@ export const isTrustedCrmRequest = (headers: Headers, requestOrigin: string) => 
   const origin = headers.get('origin');
   if (!origin) return fetchSite === 'same-origin';
   try {
-    return new URL(origin).origin === requestOrigin;
+    // A TLS proxy can give Next.js an internal HTTP URL. Compare against the
+    // server-configured public auth URL, never request-supplied forwarding headers.
+    const expectedOrigin = new URL(configuredPublicOrigin || requestOrigin).origin;
+    const suppliedOrigin = new URL(origin);
+    return ['http:', 'https:'].includes(suppliedOrigin.protocol) &&
+      !suppliedOrigin.username && !suppliedOrigin.password &&
+      suppliedOrigin.origin === expectedOrigin;
   } catch {
     return false;
   }
