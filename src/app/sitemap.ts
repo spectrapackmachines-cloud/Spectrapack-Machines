@@ -7,7 +7,8 @@ import { COMPANY_INFO, SEO_CITIES, SEO_CITY_MARKETS, groupProductsByCategory } f
 import { INDIA_STATE_MARKETS } from '@/lib/india-markets';
 import { MODEL_GUIDE_PROFILES, MODEL_GUIDE_TOPICS, modelGuideHref } from '@/lib/model-guides';
 import { PACKAGING_SOLUTIONS, PACKAGING_SOLUTIONS_UPDATED_AT } from '@/lib/packaging-solutions';
-import { MACHINE_DETAILS_UPDATED_AT, machineDetailsModifiedAt } from '@/lib/machine-purchase-details';
+import { MACHINE_DETAILS_UPDATED_AT } from '@/lib/machine-purchase-details';
+import { machineProductModifiedAt } from '@/lib/machine-product-seo';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = COMPANY_INFO.website;
@@ -45,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Product pages
   const productPages = products.map((p) => ({
     url: `${baseUrl}/products/${p.slug}`,
-    lastModified: machineDetailsModifiedAt(p.slug, p.updatedAt || p.createdAt),
+    lastModified: machineProductModifiedAt(p.slug, p.updatedAt || p.createdAt),
     images: imageUrls([p.image, ...(p.gallery || [])]),
     changeFrequency: 'monthly' as const,
     priority: 0.9,

@@ -15,6 +15,14 @@ import toast from 'react-hot-toast';
 import styles from './page.module.css';
 import { machinePriceSummary, type MachinePriceGuidance } from '@/lib/machine-price-guidance';
 
+function renderDescription(text: string) {
+  return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => (
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part
+  ));
+}
+
 export default function ProductPageClient({
   product,
   allProducts,
@@ -135,7 +143,7 @@ export default function ProductPageClient({
                 </div>
                 <h1 className={styles.heroTitle}>{product.title}</h1>
                 <p className={styles.heroLead}>{product.shortDesc}</p>
-                <p className={styles.heroDesc}>{product.description}</p>
+                <p className={styles.heroDesc}>{renderDescription(product.description)}</p>
                 {pricing && <div className={styles.priceSummary}>
                   <strong>{machinePriceSummary(pricing)}</strong>
                   <span>{pricing.scope === 'components' ? 'See separate station guide prices and complete-system scope below.' : 'Indicative price. Confirm the selected configuration and charges in the quotation.'}</span>

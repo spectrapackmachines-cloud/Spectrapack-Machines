@@ -6,15 +6,17 @@ import { blogsForProduct } from '@/lib/content-links';
 import { completePageMetadata, machineSearchKeywords } from '@/lib/seo';
 import type { Metadata } from 'next';
 import { getProductBySlug, listProducts, listServices } from '@/lib/cms';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import ProductPageClient from './ProductPageClient';
 import { COMPANY_INFO } from '@/lib/data';
 import { categoryToSlug } from '@/lib/categories';
-import { buildAbsoluteSeoTitle, buildMetaDescription } from '@/lib/seo';
+import { buildAbsoluteSeoTitle } from '@/lib/seo';
 import { machineBuyingGuide } from '@/lib/machine-buying-guide';
 import { MODEL_GUIDE_PROFILES, modelGuideHref } from '@/lib/model-guides';
-import { machineDetailsModifiedAt } from '@/lib/machine-purchase-details';
+import { machineProductDescription, machineProductModifiedAt, plainProductText } from '@/lib/machine-product-seo';
+import { machineResources } from '@/lib/machine-resources';
 import { machinePriceGuidance, machinePriceOffers, formatMachinePrice, machinePriceSummary } from '@/lib/machine-price-guidance';
+import styles from './page.module.css';
 
 interface Props {
   params: { slug: string };
@@ -30,13 +32,12 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug(params.slug, { publishedOnly: true });
   if (!product) return {};
-  const description = buildMetaDescription(machineBuyingGuide(product).overview || product.seoDesc, product.shortDesc);
+  const description = machineProductDescription(product);
   return completePageMetadata({
     title: { absolute: buildAbsoluteSeoTitle(product.seoTitle, product.title) },
     description,
     keywords: [...machineSearchKeywords(product.title, product.category), product.modelNo].filter(Boolean),
     alternates: { canonical: `/products/${product.slug}` },
-    robots: { index: true, follow: true },
     openGraph: {
       title: `${product.title} | Spectra Pack Machines`,
       description,
@@ -63,7 +64,11 @@ export default async function ProductPage({ params }: Props) {
     listServices({ publishedOnly: true }),
   ]);
   if (!product) notFound();
+  if (params.slug !== product.slug) permanentRedirect(`/products/${product.slug}`);
   const buyingGuide = machineBuyingGuide(product);
+  const resources = machineResources(product);
+  const description = machineProductDescription(product);
+  const modifiedAt = machineProductModifiedAt(product.slug, product.updatedAt || product.createdAt);
   const pricing = machinePriceGuidance(product.slug);
   const machineGuides = blogsForProduct(publicBlogs, product, products).slice(0, 4);
   const categorySlug = product.categorySlug || categoryToSlug(product.category);
@@ -72,7 +77,22 @@ export default async function ProductPage({ params }: Props) {
   const structuredData = [
     {
       '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': productUrl,
+      url: productUrl,
+      name: product.title,
+      description,
+      inLanguage: 'en-IN',
+      dateModified: modifiedAt.toISOString(),
+      mainEntity: { '@id': `${productUrl}#product` },
+      breadcrumb: { '@id': `${productUrl}#breadcrumb` },
+      publisher: { '@id': `${COMPANY_INFO.website}/#organization` },
+      relatedLink: resources.map(resource => resource.url),
+    },
+    {
+      '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
+      '@id': `${productUrl}#breadcrumb`,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: COMPANY_INFO.website },
         {
@@ -89,7 +109,7 @@ export default async function ProductPage({ params }: Props) {
       '@type': 'Product',
       '@id': `${productUrl}#product`,
       name: product.title,
-      description: product.shortDesc,
+      description: plainProductText(product.shortDesc),
       image: product.image ? new URL(product.image, COMPANY_INFO.website).href : undefined,
       sku: product.modelNo || undefined,
       model: product.modelNo && product.modelNo !== 'Catalog Range' ? product.modelNo : undefined,
@@ -97,6 +117,9 @@ export default async function ProductPage({ params }: Props) {
       mainEntityOfPage: { '@type': 'WebPage', '@id': productUrl },
       offers: machinePriceOffers(pricing, productUrl),
       category: product.category,
+      additionalProperty: Object.entries(product.specs)
+        .filter(([, value]) => value.trim() && !/\bconfirm\b/i.test(value))
+        .map(([name, value]) => ({ '@type': 'PropertyValue', name, value: plainProductText(value) })),
       brand: { '@type': 'Brand', name: COMPANY_INFO.name },
       manufacturer: { '@type': 'Organization', '@id': `${COMPANY_INFO.website}/#organization`, name: COMPANY_INFO.name, url: COMPANY_INFO.website },
     },
@@ -105,8 +128,8 @@ export default async function ProductPage({ params }: Props) {
       '@type': 'FAQPage',
       mainEntity: product.faqs.map((faq) => ({
         '@type': 'Question',
-        name: faq.q,
-        acceptedAnswer: { '@type': 'Answer', text: faq.a },
+        name: plainProductText(faq.q),
+        acceptedAnswer: { '@type': 'Answer', text: plainProductText(faq.a) },
       })),
     }] : []),
   ];
@@ -143,7 +166,19 @@ export default async function ProductPage({ params }: Props) {
           </article>
         </div>
         <p><Link href="/machines">Browse all machine models and specifications</Link> · <a href="#product-enquiry">Request a machine quotation</a></p>
-        <p>Product guidance updated <time dateTime={machineDetailsModifiedAt(product.slug, product.updatedAt)?.toISOString()}>{machineDetailsModifiedAt(product.slug, product.updatedAt)?.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</time>.</p>
+        <p>Product guidance updated <time dateTime={modifiedAt.toISOString()}>{modifiedAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</time>.</p>
+      </div></section>
+      <section id="packaging-resources" className="section" aria-labelledby="packaging-resources-heading"><div className="container">
+        <h2 id="packaging-resources-heading">Packaging references for {product.title}</h2>
+        <p>Explore the materials, processes and testing topics relevant to this machine.</p>
+        <ul className={styles.resourceList}>
+          {resources.map(resource => <li key={resource.url}>
+            <a href={resource.url} target="_blank" rel="noopener noreferrer">
+              {resource.title}<span className={styles.resourceNewTab}> (opens in a new tab)</span>
+            </a>
+            <p>{resource.description} <span className={styles.resourcePublisher}>{resource.publisher}</span></p>
+          </li>)}
+        </ul>
       </div></section>
       <section className="section" aria-labelledby="machine-services-heading"><div className="container">
         <h2 id="machine-services-heading">Services for {product.title}</h2>
