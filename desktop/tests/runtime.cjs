@@ -3,7 +3,7 @@
 const { app, session, BrowserWindow, Menu, Notification, shell } = require('electron');
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
-const { mkdirSync } = require('node:fs');
+const { mkdirSync, readFileSync } = require('node:fs');
 const profile = join(__dirname, '..', '..', '.tmp', 'desktop-smoke', String(process.pid));
 mkdirSync(profile, { recursive: true }); app.setPath('userData', profile);
 let failNetwork = false;
@@ -17,6 +17,7 @@ app.whenReady().then(() => {
   session.fromPartition('persist:spectra-crm').protocol.handle('https', request => {
     if (failNetwork) throw new Error('Synthetic connection failure');
     const path = new URL(request.url).pathname;
+    if (path === '/runtime-alarm.wav') return new Response(readFileSync(join(__dirname, '..', 'alarm.wav')), { headers: { 'Content-Type': 'audio/wav' } });
     if (path === '/api/auth/session') return Response.json(authUser ? { user: { id: authUser } } : {});
     if(path==='/api/crm/revision')return Response.json({userId:authUser,revision:require('node:crypto').createHash('sha256').update(JSON.stringify([authUser,testLeads])).digest('hex')});
     if (path === '/api/crm') return Response.json({ viewer: { userId: authUser }, leads: testLeads, hasMoreLeads: false });
@@ -34,8 +35,8 @@ app.once('browser-window-created', (_event, win) => {
       assert.equal(state.native.platform, 'desktop'); assert.match(state.native.deviceId, /^[a-f0-9-]{36}$/);
       assert.equal(state.request, 'function');
       assert.equal(state.native.update.status, 'manual', 'unpackaged tests must not download runtime updates');
-      const audioStarts=await win.webContents.executeJavaScript("(async()=>{const context=new AudioContext();const oscillator=context.createOscillator();oscillator.connect(context.destination);oscillator.start();await context.resume();const running=context.state==='running';oscillator.stop();await context.close();return running;})()");
-      assert.equal(audioStarts,true,'CRM opening alarm must play without a prior click in the trusted desktop window');
+      const audioStarts = await win.webContents.executeJavaScript("(async()=>{const audio=new Audio('/runtime-alarm.wav');try{await audio.play();audio.pause();return true;}catch{return false;}})()");
+      assert.equal(audioStarts, true, 'The existing CRM alarm can play without a prior click in the trusted window');
       const paused = await win.webContents.executeJavaScript("window.SpectraCRM.request({type:'push_disable'}).then(()=>window.SpectraCRM.state.notifications)");
       assert.equal(paused, false);
       const resumed = await win.webContents.executeJavaScript("window.SpectraCRM.request({type:'push_enable'}).then(()=>window.SpectraCRM.state.notifications)");

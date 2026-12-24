@@ -1,6 +1,6 @@
 {
   "name": "spectra-crm-desktop",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Spectra Pack Machines CRM for Windows staff and administrators",
   "author": "Spectra Pack Machines",
   "private": true,
@@ -47,7 +47,8 @@
       "offline.html",
       "location.ps1",
       "icon.ico",
-      "icon.png"
+      "icon.png",
+      "refresh.cjs"
     ],
     "asarUnpack": [
       "location.ps1"

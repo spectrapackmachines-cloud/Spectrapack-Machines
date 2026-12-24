@@ -1,5 +1,12 @@
 # Spectra CRM Desktop for Windows
 
+## Version 1.4.0 - current CRM calling workspace
+
+Opens the lead calling workspace with Hot, Warm, Cold and Bogus categories. The first launch after an application upgrade clears only the dedicated CRM HTTP cache; login cookies, local storage and notification settings are retained. Reload latest CRM (Ctrl+R) bypasses the HTTP cache. Administrators and the developer owner retain exclusive access to Bogus leads and can restore mistakes.
+
+Install this Setup over the previous version. Existing installed 1.3.0 clients receive 1.4.0 through the dedicated update feed once published. Earlier or portable copies need the Setup once. This release does not remotely install an application on another person's laptop.
+
+
 ## Version 1.3 — automatic Windows updates
 
 Installed Windows apps check for new releases on launch, on resume and every four hours. A validated update downloads in the background and installs when you choose **Quit Spectra CRM**, or **Help → App updates → Restart and install** after saving your work. Closing the window keeps CRM running in the tray, so it does not interrupt work to install an update. Offline transfers retry automatically. Windows shutdown/logoff defers installation until a normal quit to avoid an interrupted installer. The login profile is retained.
@@ -24,7 +31,7 @@ Windows 10/11 x64 desktop companion for the live Spectra CRM. Staff and admins u
 
 ## Install and use
 
-Run `artifacts/desktop/Spectra-CRM-Desktop-1.3.0-x64-Setup.exe`. The installer creates Desktop and Start Menu shortcuts for the current Windows user, without administrator rights. A portable EXE is also built for computers where installation is inconvenient. Keep the portable EXE in a stable folder.
+Run `artifacts/desktop/Spectra-CRM-Desktop-1.4.0-x64-Setup.exe`. The installer creates Desktop and Start Menu shortcuts for the current Windows user, without administrator rights. A portable EXE is also built for computers where installation is inconvenient. Keep the portable EXE in a stable folder.
 
 The shared CRM includes role-scoped leads, source/date/interest filters, notes, assignment, follow-ups, work history, sharing, import/export, team and website management, integrations, and the existing PIN-protected developer tools. Phone, WhatsApp, meeting and email links open the appropriate installed app/browser. Telephone calls need a supported Windows phone handler or the existing configured CRM calling provider.
 

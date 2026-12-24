@@ -1,4 +1,10 @@
-## Current release 1.5.1
+## Android 1.6.0 - current CRM screens
+
+Loads the live Hot, Warm, Cold and Bogus lead workspace. The first launch after an APK update clears only cached web resources; login cookies and local storage stay intact. Reload CRM also refreshes cached web resources. Bogus lead access and recovery are enforced by the server for admins and the developer owner.
+
+Uses the existing package ID and signing identity, with version code 8 replacing 1.5.1 (code 7). No additional Android permissions are requested.
+
+## Version 1.5.1
 
 Follow-up alarm, one automatic recheck after 15 minutes, Snooze 15 min and Dismiss. Rechecks validate the current assignee, status and scheduled date on the server. Android can defer alarms while sleeping; no exact-alarm permission is requested. Install the APK, sign in and enable phone notifications. Server-side Firebase credentials are required for background delivery; browser CRM alarms remain available while CRM is open and online.
 

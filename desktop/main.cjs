@@ -7,6 +7,7 @@ const { ORIGIN, HOME, trustedUrl, externalUrl, safeFilename } = require('./polic
 const { snapshotOf, diffNotifications, fetchWorkspace, createAlertReader } = require('./notifications.cjs');
 const {createAlarms}=require('./alarms.cjs');
 const {createUpdates,supportsAutoUpdate,updateLabel}=require('./updates.cjs');
+const {prepareCrmSession}=require('./refresh.cjs');
 
 app.setAppUserModelId('com.spectrapackmachines.crm.desktop');
 const icon = join(__dirname, 'icon.ico');
@@ -217,13 +218,13 @@ function trustedSender(event) {
 function installMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Workspace', submenu: [
-      { label: 'Dashboard', accelerator: 'CmdOrCtrl+1', click: () => load(HOME) },
+      { label: 'Dashboard', accelerator: 'CmdOrCtrl+1', click: () => load(`${ORIGIN}/admin`) },
       { label: 'Sales CRM', accelerator: 'CmdOrCtrl+2', click: () => load(`${ORIGIN}/admin/leads`) },
       { label: 'App workspace', click: () => load(`${ORIGIN}/admin/mobile?tab=workspace`) },
       { type: 'separator' },
       { label: 'Back', accelerator: 'Alt+Left', click: () => { if (win.webContents.navigationHistory.canGoBack()) win.webContents.navigationHistory.goBack(); } },
       { label: 'Forward', accelerator: 'Alt+Right', click: () => { if (win.webContents.navigationHistory.canGoForward()) win.webContents.navigationHistory.goForward(); } },
-      { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => trustedUrl(win.webContents.getURL()) ? win.webContents.reload() : load() },
+      { label: 'Reload latest CRM', accelerator: 'CmdOrCtrl+R', click: () => trustedUrl(win.webContents.getURL()) ? win.webContents.reloadIgnoringCache() : load() },
       { label: 'Print', accelerator: 'CmdOrCtrl+P', click: () => win.webContents.print({}) },
       { type: 'separator' },
       { label: 'Hide to system tray', accelerator: 'Alt+F4', click: () => win.close() },
@@ -290,6 +291,7 @@ async function createWindow() {
   if (typeof settings.alerts !== 'boolean') settings.alerts = true;
   save();
   crmSession = session.fromPartition('persist:spectra-crm');
+  await prepareCrmSession(crmSession, settings, app.getVersion(), save);
   // Native foreground location uses the explicit dialog above, not web permissions.
   crmSession.setPermissionCheckHandler((contents, permission, origin) =>
     permission === 'clipboard-sanitized-write' && contents === win?.webContents && trustedUrl(origin) && win.isFocused());

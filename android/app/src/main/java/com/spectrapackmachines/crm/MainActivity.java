@@ -50,6 +50,11 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
         mobile = new CrmMobileBridge(this, web, this::launchContact);
         updates = new CrmUpdates(this);
         configureWebView();
+        String webCodeVersion = CrmPush.version(this);
+        if (!webCodeVersion.equals(CrmPush.prefs(this).getString("webCodeVersion", ""))) {
+            web.clearCache(true);
+            CrmPush.prefs(this).edit().putString("webCodeVersion", webCodeVersion).apply();
+        }
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         String last = state == null ? null : state.getString("crmPath");
         String notificationLead=getIntent().getStringExtra("leadId");
@@ -110,6 +115,7 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
 
     private void reload() {
         String url = web.getUrl();
+        web.clearCache(true);
         web.loadUrl(CrmUrls.isCrmPage(url) ? url : CrmUrls.HOME);
     }
 

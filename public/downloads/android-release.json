@@ -1,7 +1,7 @@
-﻿{
-    "notes":  "Follow-up alarms with sound, vibration and snooze; admin/developer action centre; automatic update alerts.",
-    "url":  "https://spectrapackmachines.com/downloads/Spectra-CRM-1.5.1.apk",
-    "versionCode":  7,
-    "versionName":  "1.5.1",
-    "sha256":  "04011c696895d22ba09f19224f31885cb1f4b62c11bdd89618a08222a086be7e"
+{
+  "sha256": "a1b663bf8a0a5e9c19e929c1f583ff62bf66def17d06a6928da5d12c6081ab26",
+  "notes": "Hot, Warm and Cold calling categories; admin/developer-only Bogus lead recovery; refresh the latest CRM after an app update while retaining your login.",
+  "url": "https://spectrapackmachines.com/downloads/Spectra-CRM-1.6.0.apk",
+  "versionCode": 8,
+  "versionName": "1.6.0"
 }

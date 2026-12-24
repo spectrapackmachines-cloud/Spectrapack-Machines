@@ -24,7 +24,7 @@ const config = load(readFileSync(join(output, 'win-unpacked', 'resources', 'app-
 assert.equal(config.provider, 'generic');
 assert.equal(config.url, 'https://spectrapackmachines.com/downloads/desktop/');
 const asar = join(output, 'win-unpacked', 'resources', 'app.asar');
-for (const filename of ['main.cjs', 'updates.cjs', 'notifications.cjs', 'preload.cjs']) {
+for (const filename of ['main.cjs', 'updates.cjs', 'notifications.cjs', 'preload.cjs', 'refresh.cjs', 'policy.cjs']) {
   assert.deepEqual(extractFile(asar, filename), readFileSync(join(__dirname, filename)), `${filename} differs from packaged source`);
 }
 assert.equal(JSON.parse(extractFile(asar, 'package.json')).version, version);

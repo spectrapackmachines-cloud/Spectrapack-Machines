@@ -1,5 +1,5 @@
 const ORIGIN = 'https://spectrapackmachines.com';
-const HOME = `${ORIGIN}/admin`;
+const HOME = `${ORIGIN}/admin/leads`;
 
 function trustedUrl(raw) {
   try {
