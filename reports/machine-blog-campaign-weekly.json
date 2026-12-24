@@ -1,0 +1,11 @@
+{
+  "checkedAt": "2026-12-24T10:03:58.997721+00:00",
+  "campaign": "machine-guides-20261225-20270324",
+  "worker": {
+    "enabled": true,
+    "published": 0,
+    "attention": 0,
+    "due": 0
+  },
+  "run": "https://github.com/spectrapackmachines-cloud/Spectrapack-Machines/actions/runs/51561596018"
+}
