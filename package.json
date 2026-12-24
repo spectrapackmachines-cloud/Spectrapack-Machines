@@ -21,6 +21,8 @@
     "verify:ai-visibility": "node scripts/verify-ai-visibility.mjs",
     "verify:search-answers": "tsx scripts/verify-search-answers.ts",
     "verify:search-pages": "node scripts/verify-search-pages.mjs",
+    "verify:app-updates": "node scripts/verify-app-updates.cjs",
+    "verify:app-update-browser": "node scripts/verify-app-update-browser.cjs",
     "seo:urls": "tsx scripts/generate-seo-url-inventory.ts",
     "db:seed": "tsx scripts/seed-supabase.ts",
     "developer:owner": "tsx scripts/find-developer-owner.ts",

@@ -28,6 +28,7 @@ import { isCrmOwnerRole } from '@/lib/crm-types';
 import styles from './layout.module.css';
 import { WorkTrackingProvider, WorkTrackingStatus } from '@/components/admin/WorkTracking';
 import FollowUpAlerts from '@/components/admin/FollowUpAlerts';
+import AppUpdateNotice from '@/components/admin/AppUpdateNotice';
 
 type AdminShellProps = {
   children: React.ReactNode;
@@ -246,6 +247,7 @@ export default function AdminShell({
   return (
     <SessionProvider session={session} refetchOnWindowFocus={false}>
       <FollowUpAlerts />
+      <AppUpdateNotice />
       <WorkTrackingProvider><AdminShellInner canAccessDeveloper={canAccessDeveloper}>
         {children}
       </AdminShellInner></WorkTrackingProvider>

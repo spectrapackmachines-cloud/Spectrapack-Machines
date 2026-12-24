@@ -3,10 +3,11 @@ import { createHash, randomBytes, createSign } from 'node:crypto';
 import { getSupabaseAdmin } from './supabase';
 import { getConfiguredEnvAdmin } from './admin-identity';
 import { getAdminUserByUserId } from './admin-users';
-import type { CrmViewer } from './crm-types';
+import { isCrmAccessRole, type CrmViewer } from './crm-types';
 import { isCrmUuid } from './crm-policy';
 import { canReceiveLeadPush } from './crm-push-policy';
 import { validFollowUpPush } from './crm-followups';
+import { androidReleaseEvent } from './crm-app-releases';
 
 export function firebaseClientConfig() {
   const projectId=process.env.FIREBASE_PROJECT_ID,applicationId=process.env.FIREBASE_ANDROID_APP_ID,apiKey=process.env.FIREBASE_ANDROID_API_KEY,senderId=process.env.FIREBASE_SENDER_ID;
@@ -57,6 +58,8 @@ export async function revokePushDevice(viewer:CrmViewer,deviceId:unknown) {
 export async function resolvePushEvent(key:string,eventId:string) {
   if(!isCrmUuid(eventId))return null;
   const binding=await deviceFromKey(key);if(!binding)return null;
+  const release=androidReleaseEvent();
+  if(eventId===release.id)return isCrmAccessRole(binding.user.role)?release:null;
   const db=getSupabaseAdmin();
   const {data:job}=await db.from('crm_mobile_push_jobs').select('id,lead_id,kind,assignee_id,created_at,follow_up_at').eq('id',eventId).gte('created_at',new Date(Date.now()-86400000).toISOString()).maybeSingle();
   if(!job || Date.parse(job.created_at)<Date.parse(binding.device.registered_at))return null;
@@ -112,5 +115,41 @@ export async function dispatchCrmPush(leadId?:string,deadline=Date.now()+15000) 
       }
     }
   } catch { result.failed++; console.error('Phone notification queue unavailable; jobs retained.'); }
+  return result;
+}
+
+/** Owner-requested release announcement, with no customer data or lead outbox writes. */
+export async function dispatchAppReleasePush(cursor?:string,deadline=Date.now()+40000) {
+  const result={configured:pushConfigured(),checked:0,sent:0,skipped:0,invalid:0,failed:0,nextCursor:cursor||null as string|null,hasMore:false};
+  if(!result.configured)return result;
+  const db=getSupabaseAdmin();
+  let query=db.from('crm_mobile_devices').select('id,user_id,fcm_token').eq('enabled',true).gt('expires_at',new Date().toISOString()).order('id').limit(21);
+  if(cursor)query=query.gt('id',cursor);
+  const {data,error}=await query;
+  if(error)throw new Error('Phone registration lookup unavailable.');
+  const devices=data||[],batch=devices.slice(0,20),event=androidReleaseEvent();
+  let processed=0;
+  for(const device of batch) {
+    if(Date.now()>deadline-9000)break;
+    try {
+      const user=await activeUser(device.user_id);
+      result.checked++;
+      if(!user?.active || !isCrmAccessRole(user.role))result.skipped++;
+      else {
+        const response=await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(process.env.FIREBASE_PROJECT_ID!)}/messages:send`,{method:'POST',headers:{Authorization:`Bearer ${await googleAccessToken()}`,'Content-Type':'application/json'},body:JSON.stringify({message:{token:device.fcm_token,data:{eventId:event.id},android:{priority:'high',ttl:'86400s',collapse_key:event.id}}}),signal:AbortSignal.timeout(8000)});
+        if(response.ok)result.sent++;
+        else {
+          const failure=await response.json().catch(()=>({}));
+          if(failure.error?.details?.some((detail:{errorCode?:string})=>detail.errorCode==='UNREGISTERED')) {
+            const removed=await db.from('crm_mobile_devices').delete().eq('id',device.id);
+            if(removed.error)throw new Error('Expired registration cleanup unavailable.');
+            result.invalid++;
+          } else {if(response.status===401)accessToken=null;throw new Error('Release push delivery failed.');}
+        }
+      }
+      result.nextCursor=device.id;processed++;
+    } catch {result.failed++;break;}
+  }
+  result.hasMore=processed<batch.length || devices.length>batch.length;
   return result;
 }
