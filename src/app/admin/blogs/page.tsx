@@ -9,9 +9,11 @@ import styles from './page.module.css';
 
 export default function AdminBlogsPage() {
   const [blogs, setBlogs] = useState<BlogRecord[]>([]);
+  const [campaign, setCampaign] = useState<{ total: number; articles: { websiteStatus: string; publishAt: string }[] } | null>(null);
 
   useEffect(() => {
     void fetchBlogs();
+    void fetch('/api/admin/blog-campaign', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(setCampaign).catch(() => {});
   }, []);
 
   const fetchBlogs = async () => {
@@ -58,6 +60,11 @@ export default function AdminBlogsPage() {
 
   return (
     <div>
+      {campaign ? <div style={{ padding: '16px', marginBottom: '20px', border: '1px solid var(--border-color, #334155)', borderRadius: '12px' }}>
+        <strong>90-day machine blog campaign</strong>
+        <p style={{ margin: '8px 0' }}>{campaign.total} articles · {campaign.articles.filter(article => article.websiteStatus === 'scheduled').length} scheduled · 10 AM and 4 PM IST</p>
+        <Link href="/admin/blogs/campaign" className="btn btn-primary btn-sm">View calendar and posting status</Link>
+      </div> : null}
       <div className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>Blog Posts</h1>

@@ -14,7 +14,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = completePageMetadata({
   title: 'Packaging Machine Buying & Operating Guides',
   description: 'Read packaging industry insights, machine guides, and tips from Spectra Pack Machines.',
-  alternates: { canonical: '/blog' },
+  alternates: { canonical: '/blog', types: { 'application/rss+xml': '/blog/feed.xml' } },
   openGraph: { title: 'Packaging Machine Guides & Insights', url: '/blog' },
 });
 

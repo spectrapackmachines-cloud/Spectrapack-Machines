@@ -3,6 +3,10 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
+    "campaign:build": "tsx scripts/build-machine-campaign.ts",
+    "campaign:export": "tsx scripts/export-machine-campaign.ts",
+    "verify:campaign": "tsx scripts/verify-machine-campaign.ts",
+    "verify:campaign-worker": "tsx scripts/verify-machine-campaign-worker.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

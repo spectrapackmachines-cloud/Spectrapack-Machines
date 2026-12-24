@@ -11,6 +11,9 @@ import { MACHINE_DETAILS_UPDATED_AT } from '@/lib/machine-purchase-details';
 import { machineProductModifiedAt } from '@/lib/machine-product-seo';
 import { WEB_SEALER_LOCAL_UPDATED_AT, WEB_SEALER_MARKETS, webSealerMarketHref } from '@/lib/web-sealer-local';
 
+// Scheduled articles join the sitemap on the first request after release.
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = COMPANY_INFO.website;
   const [products, blogs, services] = await Promise.all([

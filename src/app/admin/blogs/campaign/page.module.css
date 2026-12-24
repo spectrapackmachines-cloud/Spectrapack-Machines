@@ -1,0 +1,13 @@
+.page { max-width: 1400px; margin: 0 auto; padding: 8px; }
+.page h1 { margin: 20px 0 10px; font-size: clamp(1.4rem, 3vw, 2rem); }
+.page p { line-height: 1.7; }
+.summary, .preview { padding: 20px; border: 1px solid var(--border-color, #334155); border-radius: 14px; margin: 20px 0; background: var(--bg-card, transparent); }
+.summary p { margin: 6px 0; }
+.tableWrap { overflow-x: auto; border: 1px solid var(--border-color, #334155); border-radius: 12px; }
+.table { border-collapse: collapse; width: 100%; min-width: 780px; text-align: left; }
+.table th, .table td { padding: 14px 12px; border-bottom: 1px solid var(--border-color, #334155); vertical-align: top; line-height: 1.6; }
+.table th { font-size: .85rem; }
+.table td:nth-child(2) { min-width: 170px; }
+.table td:nth-child(3) { min-width: 260px; max-width: 480px; }
+.prose { white-space: pre-wrap; line-height: 1.85; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .page { padding: 0; } .summary, .preview { padding: 14px; } }
