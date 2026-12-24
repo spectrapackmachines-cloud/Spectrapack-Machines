@@ -32,6 +32,7 @@ const db = {from(table) {
   const filters = [], orders = [], call = {scope:null,from:0,to:Infinity,fields:''}; calls.push(call);
   const q = {
     select(fields) { call.fields = fields; return q; },
+    or(expression) { assert.equal(expression, 'temperature.is.null,temperature.neq.bogus'); filters.push(row => row.temperature !== 'bogus'); return q; },
     not(key,op,values) { assert.equal(op,'in'); const excluded = values.slice(1,-1).split(','); filters.push(row => !excluded.includes(row[key])); return q; },
     lt(key,value) { filters.push(row => row[key] != null && row[key] < value); return q; },
     lte(key,value) { filters.push(row => row[key] != null && row[key] <= value); return q; },
@@ -85,7 +86,8 @@ async function main() {
   viewer = {userId:'staff-a',canManageTeam:false,canViewAllLeads:false};
   rows = [row('own-old','staff-a','2020-01-01T00:00:00.000Z'),row('own-today','staff-a',new Date(end-1).toISOString()),
     row('other','staff-b'),row('unassigned',null),row('tomorrow','staff-a',new Date(end).toISOString()),
-    row('closed','staff-a',undefined,'won'),row('lost','staff-a',undefined,'lost'),row('spam','staff-a',undefined,'spam'),row('no-date','staff-a',null)];
+    row('closed','staff-a',undefined,'won'),row('lost','staff-a',undefined,'lost'),row('spam','staff-a',undefined,'spam'),row('no-date','staff-a',null),
+    {...row('bogus-due'),temperature:'bogus'}, {...row('bogus-missing','staff-a',null),temperature:'bogus'}];
   let response = await routeModule.exports.GET(request('startup'));
   assert.equal(response.status,200); assert.match(response.headers.get('cache-control'),/private.*no-store/);
   assert.equal(response.headers.get('vary'),'Cookie'); assert.equal(response.headers.get('x-robots-tag'),'noindex');

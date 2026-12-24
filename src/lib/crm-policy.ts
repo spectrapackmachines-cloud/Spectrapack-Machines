@@ -5,8 +5,20 @@ export type CrmContactStatus = (typeof CRM_CONTACT_STATUSES)[number];
 
 export const canAccessCrmLead = (
   viewer: Pick<CrmViewer, 'userId' | 'canViewAllLeads'>,
-  lead: { assigned_to: string | null },
-) => viewer.canViewAllLeads || lead.assigned_to === viewer.userId;
+  lead: { assigned_to: string | null; temperature?: string | null },
+) => viewer.canViewAllLeads || (lead.temperature !== 'bogus' && lead.assigned_to === viewer.userId);
+
+/** Apply before pagination, counts and writes; the relation must use !inner. */
+export function applyCrmLeadScope<T extends {
+  eq: (column: string, value: string) => unknown;
+  or: (filters: string, options?: { referencedTable?: string }) => unknown;
+}>(query: T, viewer: Pick<CrmViewer, 'userId' | 'canViewAllLeads'>, relation?: string) {
+  if (viewer.canViewAllLeads) return query;
+  // Supabase filter methods mutate this builder and return the same instance.
+  query.eq(relation ? `${relation}.assigned_to` : 'assigned_to', viewer.userId);
+  query.or('temperature.is.null,temperature.neq.bogus', relation ? { referencedTable: relation } : undefined);
+  return query;
+}
 
 export const isConfirmedCrmContact = (activityType: string, contactStatus: unknown) =>
   contactStatus === 'completed' &&

@@ -4,6 +4,7 @@ import { IMPORT_FIELDS, IMPORT_LIMIT, validateImportLead, type ImportLead, type 
 import { getConfiguredEnvAdmin } from './admin-identity';
 import { attributionFromRow } from './lead-attribution';
 import {
+  applyCrmLeadScope as applyViewerLeadScope,
   canAccessCrmLead,
   CRM_CONTACT_STATUSES,
   crmCommunicationUrl,
@@ -26,6 +27,7 @@ import {
   type CrmWorkspace,
 } from './crm-types';
 import { isLeadStatus } from './lead-status';
+import { isLeadTemperature } from './lead-temperature';
 import { normalizeStoredPhone } from './phone';
 import { getSupabaseAdmin } from './supabase';
 import { buildCrmInsights, canShareCrmLead, crmLeadShareText } from './crm-presentation';
@@ -104,7 +106,7 @@ export class CrmAccessError extends Error {
 
 export class CrmSchemaError extends Error {
   constructor() {
-    super('CRM database setup is pending. Apply the sales CRM and 20260906_crm_security_communications.sql migrations.');
+    super('CRM database setup is pending. Apply the CRM migrations through 20261222_crm_lead_temperature.sql.');
     this.name = 'CrmSchemaError';
   }
 }
@@ -188,6 +190,7 @@ const mapLeadRow = (
       row.origin === 'manual' || row.origin === 'import' ? row.origin : 'website',
     read: Boolean(row.read),
     status: isLeadStatus(row.status) ? row.status : 'new',
+    temperature: isLeadTemperature(row.temperature) ? row.temperature : null,
     priority: isCrmPriority(row.priority) ? row.priority : 'medium',
     assignedTo: row.assigned_to || '',
     assigneeName: teamName(teamById, row.assigned_to),
@@ -257,14 +260,6 @@ export async function listCrmTeam(viewer: CrmViewer) {
   return team;
 }
 
-const applyViewerLeadScope = <T extends { eq: (column: string, value: string) => T }>(
-  query: T,
-  viewer: CrmViewer,
-) => {
-  if (viewer.canViewAllLeads) return query;
-  return query.eq('assigned_to', viewer.userId);
-};
-
 async function listScopedLeadRows(viewer: CrmViewer, offset: number) {
   const supabase = getSupabaseAdmin();
   let query = supabase
@@ -297,7 +292,7 @@ async function listScopedActivities(
 
   // Scope in this database read too: ownership may have changed since the
   // lead list was loaded. A relation filter also avoids a huge ID-list URL.
-  if (!viewer.canViewAllLeads) query = query.eq('leads.assigned_to', viewer.userId);
+  query = applyViewerLeadScope(query, viewer, 'leads');
 
   const { data, error } = await query;
   if (error) throwDatabaseError(error);
@@ -536,6 +531,13 @@ export async function updateCrmLead(
     payload.priority = input.priority;
   }
 
+  if (input.temperature !== undefined) {
+    if (input.temperature !== null && !isLeadTemperature(input.temperature)) {
+      throw new CrmValidationError('Select Hot, Warm, Cold or Bogus.');
+    }
+    payload.temperature = input.temperature;
+  }
+
   if (input.quotationSent !== undefined) {
     if (input.quotationSent !== true) throw new CrmValidationError('Quotation sent must be confirmed.');
     if (!current.quotation_sent_at) payload.quotation_sent_at = new Date().toISOString();
@@ -633,7 +635,7 @@ export async function listCrmLeadActivities(viewer: CrmViewer, leadId: string) {
     .eq('lead_id', leadId)
     .order('created_at', { ascending: false })
     .limit(250);
-  if (!viewer.canViewAllLeads) query = query.eq('leads.assigned_to', viewer.userId);
+  query = applyViewerLeadScope(query, viewer, 'leads');
   const { data, error } = await query;
 
   if (error) throwDatabaseError(error);
@@ -823,6 +825,7 @@ export async function createCrmCommunication(
     const db = getSupabaseAdmin();
     const { error: reserveError } = await db.from('crm_call_requests').insert({ id: input.requestId, lead_id: leadId, actor_id: viewer.userId, agent_phone: config.agentPhone, customer_phone: customerPhone, caller_id: config.callerId });
     if (reserveError) {
+      if (reserveError.code === '42501') throw new CrmAccessError();
       if (reserveError.code !== '23505') throw new CrmValidationError('Calling database setup is pending. Apply the 20260930_crm_phone_calls.sql migration.');
       const { data: prior, error } = await db.from('crm_call_requests').select('status').eq('id', input.requestId).eq('actor_id', viewer.userId).eq('lead_id', leadId).eq('customer_phone', customerPhone).maybeSingle();
       if (error || !prior) throw new CrmAccessError();
@@ -1049,7 +1052,7 @@ export async function updateCrmTeamMember(
 /** Metadata-only alert feed: no names, notes, emails, phones or activity bodies. */
 export async function getCrmAlertWorkspace(viewer:CrmViewer,offset=0){
   if(!Number.isSafeInteger(offset)||offset<0)throw new CrmValidationError('Invalid lead offset.');
-  let q=getSupabaseAdmin().from('leads').select('id,assigned_to,created_at,next_follow_up_at,status',{count:'exact'}).order('id').range(offset,offset+CRM_LEAD_LIMIT-1);
+  let q=getSupabaseAdmin().from('leads').select('id,assigned_to,created_at,next_follow_up_at,status',{count:'exact'}).or('temperature.is.null,temperature.neq.bogus').order('id').range(offset,offset+CRM_LEAD_LIMIT-1);
   q=applyViewerLeadScope(q,viewer);const {data,error,count}=await q;if(error)throwDatabaseError(error);
   const leads=(data||[]).map(r=>({id:r.id,assignedTo:r.assigned_to,createdAt:r.created_at,nextFollowUpAt:r.next_follow_up_at,status:r.status}));
   return {viewer:{userId:viewer.userId,role:viewer.role,canViewAllLeads:viewer.canViewAllLeads},leads,hasMoreLeads:offset+leads.length<(count||0),nextOffset:offset+leads.length<(count||0)?offset+leads.length:null};

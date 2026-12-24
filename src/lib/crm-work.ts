@@ -37,7 +37,7 @@ export async function writeCrmWork(viewer: CrmViewer, input: Record<string, unkn
     if (!(WORK_EVENTS as readonly unknown[]).includes(input.eventType) || !isCrmUuid(input.requestId)) throw new CrmValidationError('Invalid work event.');
     if (leadId !== undefined) {
       if (!isCrmUuid(leadId)) throw new CrmValidationError('Invalid lead reference.');
-      const { data: lead, error } = await db.from('leads').select('id,assigned_to').eq('id', leadId).maybeSingle();
+      const { data: lead, error } = await db.from('leads').select('id,assigned_to,temperature').eq('id', leadId).maybeSingle();
       if (error || !lead || !canAccessCrmLead(viewer, lead)) throw new CrmAccessError();
     }
   }

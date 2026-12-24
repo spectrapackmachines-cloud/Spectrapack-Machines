@@ -58,8 +58,8 @@
 .clearFilters { height: 40px; padding: 0 0.7rem; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
 .listHeading { display: flex; justify-content: space-between; padding: 0.7rem 1rem; color: var(--text-secondary); font-size: 0.74rem; background: var(--surface-dim); }
 .listHeading small { color: var(--text-muted); }
-.leadTable { width: 100%; }
-.tableHeader, .leadRow { display: grid; grid-template-columns: minmax(180px, 1.25fr) minmax(175px, 1.25fr) minmax(120px, 0.8fr) minmax(90px, 0.65fr) minmax(160px, 1fr) 22px; gap: 0.75rem; align-items: center; }
+.leadTable { width: 100%; overflow-x: auto; }
+.tableHeader, .leadRow { display: grid; min-width: 860px; grid-template-columns: minmax(150px, 1.25fr) minmax(150px, 1.25fr) minmax(110px, 0.8fr) minmax(105px, 0.7fr) minmax(80px, 0.65fr) minmax(125px, 1fr) 22px; gap: 0.75rem; align-items: center; }
 .tableHeader { padding: 0.6rem 1rem; border-bottom: 1px solid var(--surface-border); color: var(--text-muted); font-size: 0.66rem; font-weight: 750; letter-spacing: 0.04em; text-transform: uppercase; }
 .leadRow { position: relative; min-height: 92px; padding: 0.9rem 1rem; border-bottom: 1px solid var(--surface-border); cursor: pointer; transition: 0.15s ease; }
 .leadRow:last-child { border-bottom: 0; }
@@ -219,7 +219,7 @@
   .toolbar { flex-direction: column; }
   .searchBox { max-width: none; width: 100%; flex: 0 0 40px; }
   .filters { justify-content: flex-start; }
-  .tableHeader, .leadRow { grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 1fr) minmax(115px, 0.75fr) 90px minmax(145px, 0.9fr) 18px; }
+  .tableHeader, .leadRow { grid-template-columns: minmax(130px, 1.2fr) minmax(120px, 1fr) minmax(100px, 0.75fr) 105px 80px minmax(110px, 0.9fr) 18px; }
   .activityGrid { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -230,7 +230,8 @@
   .leadRow > div { min-width: 0; }
   .customerCell, .requirementCell, .followUpCell { grid-column: 1 / -1; }
   .ownerCell { grid-column: 1; }
-  .leadRow > div:nth-child(4) { grid-column: 2; grid-row: 3; text-align: right; }
+  .temperatureCell { grid-column: 2; grid-row: 3; }
+  .leadRow > div:nth-child(5) { grid-column: 1 / -1; }
   .rowChevron { display: none; }
   .activityGrid { grid-template-columns: 1fr; }
   .employeeForm { grid-template-columns: 1fr 1fr; }

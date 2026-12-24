@@ -60,7 +60,7 @@ export async function resolvePushEvent(key:string,eventId:string) {
   const db=getSupabaseAdmin();
   const {data:job}=await db.from('crm_mobile_push_jobs').select('id,lead_id,kind,assignee_id,created_at,follow_up_at').eq('id',eventId).gte('created_at',new Date(Date.now()-86400000).toISOString()).maybeSingle();
   if(!job || Date.parse(job.created_at)<Date.parse(binding.device.registered_at))return null;
-  const {data:lead}=await db.from('leads').select('assigned_to,status,next_follow_up_at').eq('id',job.lead_id).maybeSingle();
+  const {data:lead}=await db.from('leads').select('assigned_to,status,next_follow_up_at,temperature').eq('id',job.lead_id).maybeSingle();
   if(!lead||!canReceiveLeadPush(binding.user,job,lead)||!validFollowUpPush(job,lead))return null;
   return {id:job.id,kind:job.kind,leadId:job.lead_id,title:job.kind==='follow_up'?'Your follow-up is due':job.kind==='assigned'?'A lead was assigned to you':'New Spectra CRM lead',body:job.kind==='follow_up'?`Scheduled for ${new Date(job.follow_up_at!).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})} IST. Open CRM to contact this lead.`:'Open CRM to view the requirement and follow up.'};
 }
@@ -86,7 +86,7 @@ export async function dispatchCrmPush(leadId?:string,deadline=Date.now()+15000) 
       if(error)throw new Error('Push queue unavailable');
       const job=jobs?.[0];if(!job)break;
       try {
-        const {data:lead,error:leadError}=await db.from('leads').select('assigned_to,status,next_follow_up_at').eq('id',job.lead_id).maybeSingle();
+        const {data:lead,error:leadError}=await db.from('leads').select('assigned_to,status,next_follow_up_at,temperature').eq('id',job.lead_id).maybeSingle();
         if(leadError)throw new Error('Lead lookup unavailable');
         const {data:devices,error:deviceError}=await db.from('crm_mobile_devices').select('*').eq('enabled',true).gt('expires_at',new Date().toISOString()).lte('registered_at',job.created_at);
         if(deviceError)throw new Error('Device lookup unavailable');

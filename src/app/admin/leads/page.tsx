@@ -58,6 +58,8 @@ import LeadOverview, { LeadDateFilters } from '@/components/admin/LeadOverview';
 import ShareLead from '@/components/admin/ShareLead';
 import EmployeeProgress from '@/components/admin/EmployeeProgress';
 import QuotationSent from '@/components/admin/QuotationSent';
+import LeadTemperature, { LeadTemperatureBoard, LeadTemperatureFilters } from '@/components/admin/LeadTemperature';
+import { leadTemperatureLabel, leadTemperatureRank, matchesLeadTemperature, type LeadTemperatureFilter } from '@/lib/lead-temperature';
 import { hasQuotation } from '@/lib/crm-followups';
 import overviewStyles from '@/components/admin/LeadOverview.module.css';
 import { crmSource, crmSourceLabel, crmMatchesDate, crmArrival, crmArrivalLabel, crmInterest, crmRequirement, CRM_PERIODS, CRM_SOURCE_LABELS, type CrmDateFilter } from '@/lib/crm-presentation';
@@ -171,7 +173,7 @@ const dateKey = (date: Date) =>
   ).padStart(2, '0')}`;
 
 const isClosedLead = (lead: CrmLead) =>
-  lead.status === 'won' || lead.status === 'lost' || lead.status === 'spam';
+  lead.temperature === 'bogus' || lead.status === 'won' || lead.status === 'lost' || lead.status === 'spam';
 
 const isOverdue = (lead: CrmLead) =>
   Boolean(
@@ -267,8 +269,9 @@ export default function SalesCrmPage() {
   const [channelFilter, setChannelFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState<CrmDateFilter>({period:'all',from:'',to:''});
   const [interestFilter, setInterestFilter] = useState('all');
-  const [sort, setSort] = useState('newest');
-  const [displayMode, setDisplayMode] = useState<'list' | 'pipeline'>('list');
+  const [temperatureFilter, setTemperatureFilter] = useState<LeadTemperatureFilter>('all');
+  const [sort, setSort] = useState('temperature');
+  const [displayMode, setDisplayMode] = useState<'list' | 'pipeline' | 'categories'>('list');
   const initialQueryApplied = useRef(false);
   const [selectedLeadId, setSelectedLeadId] = useState('');
   const [leadDraft, setLeadDraft] = useState<LeadDraft | null>(null);
@@ -435,6 +438,7 @@ export default function SalesCrmPage() {
   const filteredLeads = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     return leads.filter((lead) => {
+      if (!matchesLeadTemperature(lead, temperatureFilter)) return false;
       if (view === 'quotations' && !hasQuotation(lead)) return false;
       if (view === 'incoming' && isStaffFedLead(lead)) return false;
       if (view === 'staff-fed' && !isStaffFedLead(lead)) return false;
@@ -454,14 +458,15 @@ export default function SalesCrmPage() {
       return [lead.name, lead.company, lead.email, lead.phone, crmRequirement(lead), lead.message, lead.source, lead.assigneeName, channelLabel(lead), lead.attribution?.utmCampaign || '', lead.attribution?.utmTerm || '']
         .some((value) => value.toLowerCase().includes(normalizedSearch));
     }).sort((left, right) => {
+      if (sort === 'temperature') return leadTemperatureRank(left.temperature) - leadTemperatureRank(right.temperature) || Date.parse(crmArrival(right)) - Date.parse(crmArrival(left));
       if (sort === 'follow-up') return (left.nextFollowUpAt ? new Date(left.nextFollowUpAt).getTime() : Infinity) - (right.nextFollowUpAt ? new Date(right.nextFollowUpAt).getTime() : Infinity);
       if (sort === 'value') return (right.estimatedValue || 0) - (left.estimatedValue || 0);
       if (sort === 'priority') return CRM_PRIORITIES.indexOf(right.priority) - CRM_PRIORITIES.indexOf(left.priority);
       return Date.parse(crmArrival(right)) - Date.parse(crmArrival(left));
     });
-  }, [assigneeFilter, channelFilter, dateFilter, interestFilter, leads, priorityFilter, search, sort, stageFilter, view, viewer?.userId]);
+  }, [assigneeFilter, channelFilter, dateFilter, interestFilter, leads, priorityFilter, search, sort, stageFilter, temperatureFilter, view, viewer?.userId]);
 
-  useEffect(() => { setListPage(1); }, [assigneeFilter, channelFilter, dateFilter, interestFilter, priorityFilter, search, sort, stageFilter, view]);
+  useEffect(() => { setListPage(1); }, [assigneeFilter, channelFilter, dateFilter, interestFilter, priorityFilter, search, sort, stageFilter, temperatureFilter, view]);
   const currentListPage = Math.min(listPage, Math.max(1, Math.ceil(filteredLeads.length / LEAD_LIST_PAGE_SIZE)));
   const visibleLeads = filteredLeads.slice((currentListPage - 1) * LEAD_LIST_PAGE_SIZE, currentListPage * LEAD_LIST_PAGE_SIZE);
 
@@ -478,17 +483,23 @@ export default function SalesCrmPage() {
   };
 
   const showLeadOrigin = (group: 'incoming' | 'staff-fed') => {
+    setTemperatureFilter('all');
     setView(group); setStageFilter(group === 'incoming' ? 'new' : 'all');
     setSearch(''); setDateFilter({ period: 'all', from: '', to: '' });
     setChannelFilter('all'); setInterestFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all');
   };
 
-  const updateLeadLocally = (lead: CrmLead) => {
+  const updateLeadLocally = (lead: CrmLead, resetDraft = true) => {
     workspaceMutationRef.current += 1;
+    if (lead.temperature === 'bogus' && !viewer?.canViewAllLeads) {
+      setWorkspace(current => current ? { ...current, leads: current.leads.filter(item => item.id !== lead.id), recentActivities: current.recentActivities.filter(item => item.leadId !== lead.id), totalLeadCount: Math.max(0, current.totalLeadCount - 1) } : current);
+      if (selectedLeadRef.current === lead.id) { selectedLeadRef.current = ''; setSelectedLeadId(''); setLeadDraft(null); setLeadActivities([]); }
+      return;
+    }
     setWorkspace((current) => current
       ? { ...current, leads: current.leads.map((item) => (item.id === lead.id ? lead : item)) }
       : current);
-    if (selectedLeadRef.current === lead.id) setLeadDraft(toLeadDraft(lead));
+    if (resetDraft && selectedLeadRef.current === lead.id) setLeadDraft(toLeadDraft(lead));
   };
 
   const assignmentSaved = (lead: CrmLead) => {
@@ -665,11 +676,11 @@ export default function SalesCrmPage() {
 
   const exportCSV = () => {
     if (!ownerAccess) return;
-    const headers = ['Name', 'Phone', 'Email', 'Company', 'Machine', 'Form Source', 'Origin', 'Marketing Channel', 'Campaign', 'UTM Source', 'UTM Medium', 'Keyword / Term', 'Landing Page', 'Stage', 'Priority', 'Assigned To', 'Next Follow-up', 'Last Activity', 'Estimated Value', 'Added By', 'Received (IST)', 'Customer interest', 'Requirement'];
+    const headers = ['Name', 'Phone', 'Email', 'Company', 'Machine', 'Form Source', 'Origin', 'Marketing Channel', 'Campaign', 'UTM Source', 'UTM Medium', 'Keyword / Term', 'Landing Page', 'Stage', 'Category', 'Priority', 'Assigned To', 'Next Follow-up', 'Last Activity', 'Estimated Value', 'Added By', 'Received (IST)', 'Customer interest', 'Requirement'];
     const rows = filteredLeads.map((lead) => [
       lead.name, lead.phone, lead.email, lead.company, lead.machineInterest,
       sourceLabel(lead.source), lead.origin, channelLabel(lead), lead.attribution?.utmCampaign || '', lead.attribution?.utmSource || '', lead.attribution?.utmMedium || '', lead.attribution?.utmTerm || '', lead.attribution?.landingPath || '', LEAD_STATUS_LABELS[lead.status],
-      CRM_PRIORITY_LABELS[lead.priority], lead.assigneeName,
+      leadTemperatureLabel(lead.temperature), CRM_PRIORITY_LABELS[lead.priority], lead.assigneeName,
       lead.nextFollowUpAt ? formatDateTime(lead.nextFollowUpAt) : '',
       lead.lastActivityAt ? formatDateTime(lead.lastActivityAt) : '',
       lead.estimatedValue ?? '', lead.creatorName, crmArrivalLabel(lead), crmInterest(lead), lead.message,
@@ -722,11 +733,11 @@ export default function SalesCrmPage() {
 
       {error && <div className={styles.inlineWarning}><AlertTriangle size={16} /> {error}</div>}
 
-      <LeadOverview refreshKey={workspace?.totalLeadCount} onSelect={(period,source='all',interest='all')=>{setDateFilter({period,from:'',to:''});setChannelFilter(source === 'staff-fed' ? 'all' : source);setInterestFilter(interest);setView(source === 'staff-fed' ? 'staff-fed' : 'all');setStageFilter('all');setPriorityFilter('all');setAssigneeFilter('all');setSearch('');}}/>
+      <LeadOverview refreshKey={workspace?.totalLeadCount} onSelect={(period,source='all',interest='all')=>{setTemperatureFilter('all');setDateFilter({period,from:'',to:''});setChannelFilter(source === 'staff-fed' ? 'all' : source);setInterestFilter(interest);setView(source === 'staff-fed' ? 'staff-fed' : 'all');setStageFilter('all');setPriorityFilter('all');setAssigneeFilter('all');setSearch('');}}/>
 
       {workspace && <EmployeeProgress refreshKey={workspace} onOpen={id=>{const lead=leads.find(item=>item.id===id);if(lead)void openLead(lead);}}/>}
       <div className={styles.kpiGrid}>
-        <button className={styles.kpiCard} onClick={()=>{setView('quotations');setStageFilter('all');setSearch('');setDateFilter({period:'all',from:'',to:''});setChannelFilter('all');setInterestFilter('all');setAssigneeFilter('all');setPriorityFilter('all');}}><span className={`${styles.kpiIcon} ${styles.blue}`}><FileText size={20}/></span><span><strong>{leads.filter(hasQuotation).length}</strong><small>Quotations sent</small></span></button>
+        <button className={styles.kpiCard} onClick={()=>{setTemperatureFilter('all');setView('quotations');setStageFilter('all');setSearch('');setDateFilter({period:'all',from:'',to:''});setChannelFilter('all');setInterestFilter('all');setAssigneeFilter('all');setPriorityFilter('all');}}><span className={`${styles.kpiIcon} ${styles.blue}`}><FileText size={20}/></span><span><strong>{leads.filter(hasQuotation).length}</strong><small>Quotations sent</small></span></button>
         <button className={styles.kpiCard} onClick={() => showLeadOrigin('incoming')}><span className={`${styles.kpiIcon} ${styles.blue}`}><Workflow size={20} /></span><span><strong>{stats.new}</strong><small>New leads</small></span></button>
         <button className={styles.kpiCard} onClick={() => showLeadOrigin('staff-fed')}><span className={`${styles.kpiIcon} ${styles.blue}`}><UserPlus size={20} /></span><span><strong>{stats.staffFed}</strong><small>Staff feed leads</small></span></button>
         <button className={styles.kpiCard} onClick={() => { setView('due-today'); setStageFilter('all'); }}><span className={`${styles.kpiIcon} ${styles.amber}`}><CalendarClock size={20} /></span><span><strong>{stats.dueToday}</strong><small>Due today</small></span></button>
@@ -767,6 +778,7 @@ export default function SalesCrmPage() {
           <div className={styles.viewSwitch} role="group" aria-label="Lead layout">
             <button type="button" aria-pressed={displayMode === 'list'} className={displayMode === 'list' ? styles.viewActive : ''} onClick={() => setDisplayMode('list')}><List size={16} /> List</button>
             <button type="button" aria-pressed={displayMode === 'pipeline'} className={displayMode === 'pipeline' ? styles.viewActive : ''} onClick={() => setDisplayMode('pipeline')}><Columns3 size={16} /> Pipeline</button>
+            <button type="button" aria-pressed={displayMode === 'categories'} className={displayMode === 'categories' ? styles.viewActive : ''} onClick={() => setDisplayMode('categories')}><Flame size={16} /> Call categories</button>
           </div>
           <div className={styles.filters}>
             <select value={view} onChange={(event) => setView(event.target.value as LeadView)} aria-label="Lead view">{ownerAccess && <option value="all">All leads</option>}<option value="mine">My leads</option><option value="quotations">Quotations sent</option><option value="incoming">Incoming enquiries</option><option value="staff-fed">Staff feed leads</option>{ownerAccess && <option value="unassigned">Unassigned</option>}<option value="unread">Unread leads</option><option value="due-today">Due today</option><option value="overdue">Overdue</option><option value="no-follow-up">No follow-up date</option></select>
@@ -777,19 +789,22 @@ export default function SalesCrmPage() {
                 <select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as 'all' | CrmPriority)} aria-label="Priority filter"><option value="all">All priorities</option>{CRM_PRIORITIES.map((priority) => <option key={priority} value={priority}>{CRM_PRIORITY_LABELS[priority]}</option>)}</select>
                 {ownerAccess && <select value={assigneeFilter} onChange={(event) => setAssigneeFilter(event.target.value)} aria-label="Assignee filter"><option value="all">All team members</option>{activeTeam.map((member) => <option key={member.userId} value={member.userId}>{member.displayName}</option>)}</select>}
                 <select value={channelFilter} onChange={(event) => setChannelFilter(event.target.value)} aria-label="Marketing channel filter"><option value="all">All channels</option>{Object.entries(CRM_SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-                <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort leads"><option value="newest">Newest first</option><option value="follow-up">Follow-up soonest</option><option value="priority">Highest priority</option><option value="value">Highest value</option></select>
+                <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort leads"><option value="temperature">Call order: Hot, Warm, Cold</option><option value="newest">Newest first</option><option value="follow-up">Follow-up soonest</option><option value="priority">Highest priority</option><option value="value">Highest value</option></select>
               </div>
             </details>
-            {(search || view !== (ownerAccess ? 'all' : 'mine') || stageFilter !== 'all' || priorityFilter !== 'all' || assigneeFilter !== 'all' || channelFilter !== 'all' || dateFilter.period !== 'all' || interestFilter !== 'all') && <button className={styles.clearFilters} onClick={() => { setSearch(''); setView(ownerAccess ? 'all' : 'mine'); setStageFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all'); setChannelFilter('all'); setDateFilter({period:'all',from:'',to:''});setInterestFilter('all'); }}>Clear</button>}
+            {(temperatureFilter !== 'all' || search || view !== (ownerAccess ? 'all' : 'mine') || stageFilter !== 'all' || priorityFilter !== 'all' || assigneeFilter !== 'all' || channelFilter !== 'all' || dateFilter.period !== 'all' || interestFilter !== 'all') && <button className={styles.clearFilters} onClick={() => { setTemperatureFilter('all'); setSearch(''); setView(ownerAccess ? 'all' : 'mine'); setStageFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all'); setChannelFilter('all'); setDateFilter({period:'all',from:'',to:''});setInterestFilter('all'); }}>Clear</button>}
           </div>
         </div>
 
         <LeadDateFilters value={dateFilter} onChange={setDateFilter} source={channelFilter} onSourceChange={setChannelFilter} interest={interestFilter} onInterestChange={setInterestFilter}/>
+        <LeadTemperatureFilters leads={leads} value={temperatureFilter} onChange={setTemperatureFilter} canViewBogus={viewer?.canViewAllLeads === true}/>
         <div className={styles.listHeading}><span>{filteredLeads.length} of {leads.length} leads</span><small>Auto-refreshes every 30 seconds · Arrival dates in IST</small></div>
         {displayMode === 'list' && <LeadListPagination page={currentListPage} total={filteredLeads.length} onChange={setListPage} />}
 
         {filteredLeads.length === 0 ? (
           <div className={styles.emptyState}><Users size={30} /><h2>No leads found</h2><p>Adjust the filters or add a staff enquiry to the CRM.</p><button className="btn btn-primary btn-sm" onClick={openManualLead}><Plus size={16} /> Add Lead</button></div>
+        ) : displayMode === 'categories' ? (
+          <LeadTemperatureBoard leads={filteredLeads} canViewBogus={viewer?.canViewAllLeads === true} onOpen={lead => void openLead(lead)} onUpdate={lead => updateLeadLocally(lead, false)}/>
         ) : displayMode === 'pipeline' ? (
           <div className={styles.pipelineBoard} aria-label="Sales pipeline">
             {LEAD_STATUSES.filter((status) => status !== 'spam').map((status) => {
@@ -807,6 +822,7 @@ export default function SalesCrmPage() {
                       <span className={styles.pipelineCardOwner}><span className={styles.miniAvatar}>{lead.assigneeName.slice(0, 1).toUpperCase()}</span>{lead.assigneeName}<span>{lead.nextFollowUpAt ? `Follow-up ${formatDateTime(lead.nextFollowUpAt)}` : 'Follow-up not set'}</span></span>
                     </button>
                     {ownerAccess && <QuickAssign lead={lead} team={team} onAssigned={assignmentSaved} disabled={savingLead} />}
+                    <LeadTemperature lead={lead} onUpdate={lead => updateLeadLocally(lead, false)}/>
                     <label className={styles.pipelineMove}>Move to<select aria-label={`Move ${lead.name} to another stage`} value={lead.status} disabled={updatingStageLead === lead.id} onChange={(event) => void moveLeadToStage(lead, event.target.value as LeadStatus)}>{LEAD_STATUSES.filter((item) => item !== 'spam').map((item) => <option key={item} value={item}>{LEAD_STATUS_LABELS[item]}</option>)}</select></label>
                   </article>)}
                   {stageLeads.length === 0 && <p className={styles.pipelineEmpty}>No leads in this stage</p>}
@@ -816,12 +832,13 @@ export default function SalesCrmPage() {
           </div>
         ) : (
           <div className={styles.leadTable}>
-            <div className={styles.tableHeader}><span>Customer · Source · Received</span><span>Requirement &amp; interest</span><span>Assigned to</span><span>Stage</span><span>Next follow-up</span><span /></div>
+            <div className={styles.tableHeader}><span>Customer · Source · Received</span><span>Requirement &amp; interest</span><span>Assigned to</span><span>Lead category</span><span>Stage</span><span>Next follow-up</span><span /></div>
             {visibleLeads.map((lead) => (
               <article key={lead.id} className={`${styles.leadRow} ${!lead.read ? styles.unreadLead : ''} ${isOverdue(lead) ? styles.overdueLead : ''}`} onClick={() => void openLead(lead)}>
                 <div className={styles.customerCell}><div className={styles.rowTitle}><button type="button" className={styles.rowOpen} aria-label={`Open lead: ${lead.name}`} onClick={event=>{event.stopPropagation();void openLead(lead);}}>{lead.name}</button>{!lead.read && <span className={styles.newDot}>New</span>}</div><span>{lead.company || lead.phone || lead.email || 'No company'}</span><small>{channelLabel(lead)}</small><small>{crmArrivalLabel(lead)}</small>{lead.attribution?.utmCampaign && <small title={lead.attribution.utmCampaign}>Campaign: {lead.attribution.utmCampaign}</small>}</div>
                 <div className={styles.requirementCell}><strong title={crmRequirement(lead)}>{crmRequirement(lead)}</strong>{crmInterest(lead) && <span className={overviewStyles.interest} title="Customer-submitted answer">{crmInterest(lead)}</span>}<span>{formatMoney(lead.estimatedValue)}</span><small className={`${styles.priority} ${styles[`priority_${lead.priority}`]}`}>{CRM_PRIORITY_LABELS[lead.priority]}</small></div>
                 <div className={styles.ownerCell}>{ownerAccess ? <QuickAssign lead={lead} team={team} onAssigned={assignmentSaved} disabled={savingLead} /> : <><span className={styles.miniAvatar}>{lead.assigneeName.slice(0, 1).toUpperCase()}</span><span>{lead.assigneeName}</span></>}</div>
+                <div className={styles.temperatureCell}><LeadTemperature lead={lead} onUpdate={lead => updateLeadLocally(lead, false)}/></div>
                 <div><span className={`${styles.statusBadge} ${styles[`status_${lead.status}`]}`}>{LEAD_STATUS_LABELS[lead.status]}</span></div>
                 <div className={`${styles.followUpCell} ${isOverdue(lead) ? styles.followUpOverdue : ''}`}><CalendarClock size={15} /><span>{lead.nextFollowUpAt ? formatDateTime(lead.nextFollowUpAt) : 'Not scheduled'}</span></div>
                 <ChevronRight size={18} className={styles.rowChevron} />
@@ -919,6 +936,7 @@ export default function SalesCrmPage() {
             </section>
 
             <QuotationSent lead={selectedLead} onUpdate={lead=>{updateLeadLocally(lead);void loadWorkspace(true);}}/>
+            <div className={styles.formGrid}><LeadTemperature lead={selectedLead} onUpdate={lead => updateLeadLocally(lead, false)} showHelp/></div>
             <form onSubmit={saveLead} className={styles.drawerForm}>
               <div className={styles.drawerSectionTitle}><Workflow size={17} /><strong>Sales progress</strong></div>
               <div className={styles.formGrid}>

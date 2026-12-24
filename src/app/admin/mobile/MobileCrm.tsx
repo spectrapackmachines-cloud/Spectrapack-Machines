@@ -19,6 +19,8 @@ import { isNewIncomingLead, isStaffFedLead } from '@/lib/crm-lead-origin';
 import { loadCompleteCrmWorkspace, readCrmRevision, needsWorkspaceRefresh } from '@/lib/crm-workspace-loader';
 import EmployeeProgress from '@/components/admin/EmployeeProgress';
 import { hasQuotation } from '@/lib/crm-followups';
+import { LeadTemperatureBadge, LeadTemperatureFilters } from '@/components/admin/LeadTemperature';
+import { leadTemperatureRank, matchesLeadTemperature, type LeadTemperatureFilter } from '@/lib/lead-temperature';
 
 const finalStages = ['won','lost','spam'];
 export default function MobileCrm({canAccessDeveloper = false}: {canAccessDeveloper?: boolean}) {
@@ -26,6 +28,7 @@ export default function MobileCrm({canAccessDeveloper = false}: {canAccessDevelo
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<'leads'|'today'|'activity'|'profile'|'workspace'>('leads');
   const [filter, setFilter] = useState('all'); const [search, setSearch] = useState('');
+  const [temperatureFilter, setTemperatureFilter] = useState<LeadTemperatureFilter>('all');
   const [dateFilter,setDateFilter] = useState<CrmDateFilter>({period:'all',from:'',to:''});
   const [sourceFilter,setSourceFilter] = useState('all'), [interestFilter,setInterestFilter] = useState('all');
   const query = useDeferredValue(search.trim().toLowerCase()); const [limit, setLimit] = useState(20);
@@ -66,19 +69,28 @@ export default function MobileCrm({canAccessDeveloper = false}: {canAccessDevelo
     return () => { window.clearInterval(timer); window.removeEventListener('online', tick); window.removeEventListener('spectra-native-state', tick); };
   }, [refresh]);
   useEffect(() => { const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setSelection(null); setAdding(false); } }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close); }, []);
-  useEffect(() => { setLimit(20); }, [query, tab, filter,dateFilter,sourceFilter,interestFilter]);
+  useEffect(() => { setLimit(20); }, [query, tab, filter,dateFilter,sourceFilter,interestFilter,temperatureFilter]);
   useEffect(() => { const back = (event: Event) => { if (selection || adding) { event.preventDefault(); setSelection(null); setAdding(false); } else if (tab !== 'leads') { event.preventDefault(); setTab('leads'); } }; window.addEventListener('spectra-native-back', back); return () => window.removeEventListener('spectra-native-back', back); }, [selection, adding, tab]);
   useEffect(() => { if (data && !selection) { const id = new URLSearchParams(location.search).get('lead'); if (id && data.leads.some(lead => lead.id === id)) { setSelection({ id }); history.replaceState({}, '', '/admin/mobile'); } } }, [data, selection]);
   const open = (lead: CrmLead, channel?: 'call'|'whatsapp'|'email') => { setSelection({ id: lead.id, channel }); void workRef.current.event({ eventType: 'lead_open', leadId: lead.id }); };
-  const update = (lead: CrmLead) => { mutationVersion.current++; setData(current => current ? { ...current, leads: current.leads.map(item => item.id === lead.id ? lead : item) } : current); };
+  const update = (lead: CrmLead) => {
+    mutationVersion.current++;
+    if (lead.temperature === 'bogus' && !data?.viewer.canViewAllLeads) {
+      setData(current => current ? { ...current, leads: current.leads.filter(item => item.id !== lead.id), recentActivities: current.recentActivities.filter(item => item.leadId !== lead.id), totalLeadCount: Math.max(0, current.totalLeadCount - 1) } : current);
+      setSelection(null);
+      return;
+    }
+    setData(current => current ? { ...current, leads: current.leads.map(item => item.id === lead.id ? lead : item) } : current);
+  };
   const leads = data?.leads || [];
-  const due = (lead: CrmLead) => !!lead.nextFollowUpAt && new Date(lead.nextFollowUpAt).getTime() < new Date().setHours(23,59,59,999) && !finalStages.includes(lead.status);
+  const due = (lead: CrmLead) => lead.temperature !== 'bogus' && !!lead.nextFollowUpAt && new Date(lead.nextFollowUpAt).getTime() < new Date().setHours(23,59,59,999) && !finalStages.includes(lead.status);
   const matches = leads.filter(lead => (tab === 'today' || filter !== 'quotations' || hasQuotation(lead)) && (tab !== 'today' || due(lead)) && (tab === 'today' || filter !== 'new' || isNewIncomingLead(lead)) && (tab === 'today' || filter !== 'staff-fed' || isStaffFedLead(lead)) && (tab === 'today' || filter !== 'mine' || lead.assignedTo === data?.viewer.userId)
     && crmMatchesDate(lead,dateFilter) && (sourceFilter === 'all' || crmSource(lead) === sourceFilter)
     && (interestFilter === 'all' || (crmInterest(lead) || 'unspecified') === interestFilter)
+    && matchesLeadTemperature(lead,temperatureFilter)
     && (!query || [lead.name,lead.company,lead.phone,lead.email,crmRequirement(lead),lead.message,crmSourceLabel(lead),lead.assigneeName].join(' ').toLowerCase().includes(query)));
   if (tab === 'today') matches.sort((a,b) => String(a.nextFollowUpAt).localeCompare(String(b.nextFollowUpAt)));
-  else matches.sort((a,b)=>Date.parse(crmArrival(b))-Date.parse(crmArrival(a)));
+  else matches.sort((a,b)=>leadTemperatureRank(a.temperature)-leadTemperatureRank(b.temperature)||Date.parse(crmArrival(b))-Date.parse(crmArrival(a)));
   const selected = selection ? leads.find(lead => lead.id === selection.id) : null;
   return <main className={styles.app}>
     <header className={styles.header}><div><span>SPECTRA CRM</span><h1>{tab === 'today' ? 'Your follow-ups' : tab === 'activity' ? 'Work history' : tab === 'profile' ? 'Your profile' : tab === 'workspace' ? 'Your workspace' : "Let's move work forward"}</h1><p>{data?.viewer.displayName || 'Loading your workspace'}{data ? ` · ${canAccessDeveloper ? 'Developer' : data.viewer.canManageTeam ? 'Admin' : 'Employee'}` : ''}</p></div><button aria-label="Refresh CRM" disabled={busy} onClick={() => void refresh()}><RefreshCw size={21} className={busy ? styles.spinning : ''} /></button></header>
@@ -104,14 +116,15 @@ export default function MobileCrm({canAccessDeveloper = false}: {canAccessDevelo
       {error && <div className={styles.error} role="alert">{error}<button onClick={() => void refresh()}>Retry</button></div>}
       {!data && !error && <div className={styles.skeleton} aria-label="Loading your leads" aria-busy="true"><div /><div /><div /></div>}
       {data && (tab === 'leads' || tab === 'today') && <>
-        <LeadOverview refreshKey={data.totalLeadCount} onSelect={(period,source='all',interest='all')=>{setDateFilter({period,from:'',to:''});setSourceFilter(source === 'staff-fed' ? 'all' : source);setInterestFilter(interest);setSearch('');setFilter(source === 'staff-fed' ? 'staff-fed' : 'all');setTab('leads');}}/>
+        <LeadOverview refreshKey={data.totalLeadCount} onSelect={(period,source='all',interest='all')=>{setTemperatureFilter('all');setDateFilter({period,from:'',to:''});setSourceFilter(source === 'staff-fed' ? 'all' : source);setInterestFilter(interest);setSearch('');setFilter(source === 'staff-fed' ? 'staff-fed' : 'all');setTab('leads');}}/>
         <div className={styles.summary}><button onClick={() => { setFilter('new'); setTab('leads'); }}><strong>{leads.filter(isNewIncomingLead).length}</strong><span>New leads</span></button><button onClick={() => { setFilter('staff-fed'); setTab('leads'); }}><strong>{leads.filter(isStaffFedLead).length}</strong><span>Staff feed leads</span></button><button onClick={() => setTab('today')}><strong>{leads.filter(due).length}</strong><span>Follow-ups due</span></button><button onClick={() => { setFilter('all'); setTab('leads'); }}><strong>{data.totalLeadCount}</strong><span>{data.viewer.canViewAllLeads ? 'Total leads' : 'My leads'}</span></button></div>
         <div className={styles.search}><Search size={20} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, company or phone" aria-label="Search leads" /><button aria-label="Add lead" onClick={() => setAdding(true)}><Plus size={22} /></button></div>
         {tab === 'leads' && <div className={styles.filters}>{[['all','All leads'],['quotations','Quotations sent'],['new','New'],['staff-fed','Staff feed leads'],['mine','Assigned to me']].map(([value,label]) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>}
         <LeadDateFilters value={dateFilter} onChange={setDateFilter} source={sourceFilter} onSourceChange={setSourceFilter} interest={interestFilter} onInterestChange={setInterestFilter}/>
+        <LeadTemperatureFilters leads={leads} value={temperatureFilter} onChange={setTemperatureFilter} canViewBogus={data.viewer.canViewAllLeads}/>
         <p className={styles.help} aria-live="polite">{matches.length} matching leads</p>
         <div className={styles.list}>{matches.slice(0,limit).map(lead => <article className={styles.card} key={lead.id}>
-          <button className={styles.openCard} onClick={() => open(lead)}><div><span className={styles.stage} data-stage={lead.status}>{LEAD_STATUS_LABELS[lead.status]}</span><h2>{lead.name}</h2><p>{lead.company || 'Customer enquiry'}</p><small className={overviewStyles.meta}>{crmSourceLabel(lead)} · {crmArrivalLabel(lead)}</small><strong>{crmRequirement(lead)}</strong>{crmInterest(lead) && <span className={overviewStyles.interest}>{crmInterest(lead)}</span>}<small className={overviewStyles.meta}>Assigned to: {lead.assigneeName || 'Unassigned'}</small>{lead.nextFollowUpAt && <small className={due(lead) ? styles.due : ''}><CalendarDays size={13} />{new Date(lead.nextFollowUpAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small>}</div><ChevronRight size={19} /></button>
+          <button className={styles.openCard} onClick={() => open(lead)}><div><span className={styles.stage} data-stage={lead.status}>{LEAD_STATUS_LABELS[lead.status]}</span><LeadTemperatureBadge lead={lead}/><h2>{lead.name}</h2><p>{lead.company || 'Customer enquiry'}</p><small className={overviewStyles.meta}>{crmSourceLabel(lead)} · {crmArrivalLabel(lead)}</small><strong>{crmRequirement(lead)}</strong>{crmInterest(lead) && <span className={overviewStyles.interest}>{crmInterest(lead)}</span>}<small className={overviewStyles.meta}>Assigned to: {lead.assigneeName || 'Unassigned'}</small>{lead.nextFollowUpAt && <small className={due(lead) ? styles.due : ''}><CalendarDays size={13} />{new Date(lead.nextFollowUpAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small>}</div><ChevronRight size={19} /></button>
           {data.viewer.canManageTeam && <div className={styles.assignment}><QuickAssign lead={lead} team={data.team} onAssigned={update}/></div>}
           <div className={styles.cardActions}><button disabled={!lead.phone} onClick={() => open(lead,'call')}><Phone size={17} />Call</button><button disabled={!lead.phone} onClick={() => open(lead,'whatsapp')}><MessageCircle size={17} />WhatsApp</button><button disabled={!lead.email} onClick={() => open(lead,'email')}><Mail size={17} />Email</button></div>
         </article>)}</div>

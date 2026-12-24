@@ -11,6 +11,7 @@ import { useMobileDialog } from './useMobileDialog';
 import DeleteLead from '@/components/admin/DeleteLead';
 import ShareLead from '@/components/admin/ShareLead';
 import QuotationSent from '@/components/admin/QuotationSent';
+import LeadTemperature from '@/components/admin/LeadTemperature';
 import { crmSourceLabel, crmArrivalLabel, crmInterest, crmRequirement } from '@/lib/crm-presentation';
 
 const localDate = (value: string | null) => value ? new Date(Date.parse(value) - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0,16) : '';
@@ -45,6 +46,7 @@ export default function MobileLead({ lead, workspace, onUpdate, onClose, initial
     <div className={styles.sheetContent}>
       <p className={styles.help}>{crmSourceLabel(lead)} · Received {crmArrivalLabel(lead)}{crmInterest(lead) ? ` · ${crmInterest(lead)} (customer answer)` : ''}</p>
       <ShareLead lead={lead} viewer={workspace.viewer}/>
+      <section className={styles.panel}><LeadTemperature lead={lead} onUpdate={onUpdate} showHelp/></section>
       <QuotationSent lead={lead} onUpdate={updated=>{setStage(updated.status);onUpdate(updated);}}/>
       {workspace.capabilities.permanentLeadDeletion && <DeleteLead lead={lead} onDeleted={onDeleted}/>}
       <section className={styles.panel}><span className={styles.stage} data-stage={lead.status}>{LEAD_STATUS_LABELS[lead.status]}</span><h3>{crmRequirement(lead)}</h3><p className={styles.message}>{lead.message || 'Add notes after speaking with the customer.'}</p><small>{lead.phone}{lead.email ? ` · ${lead.email}` : ''}</small></section>

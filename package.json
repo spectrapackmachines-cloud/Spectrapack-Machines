@@ -23,7 +23,8 @@
     "db:seed": "tsx scripts/seed-supabase.ts",
     "developer:owner": "tsx scripts/find-developer-owner.ts",
     "setup": "npm run db:seed",
-    "supabase:seed": "tsx scripts/seed-supabase.ts"
+    "supabase:seed": "tsx scripts/seed-supabase.ts",
+    "verify:crm-categories": "tsx scripts/verify-crm-lead-temperature.ts"
   },
   "dependencies": {
     "@google/genai": "^1.46.0",
