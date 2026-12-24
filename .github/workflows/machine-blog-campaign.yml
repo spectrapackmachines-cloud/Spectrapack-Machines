@@ -1,0 +1,63 @@
+name: Machine blog campaign
+on:
+  schedule:
+    # 10:15 and 16:15 IST, after the corresponding website article is live.
+    - cron: '45 4,10 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: machine-blog-campaign
+  cancel-in-progress: false
+jobs:
+  publish-due-facebook-posts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish due articles once
+        env:
+          WORKER_TOKEN: ${{ secrets.MACHINE_BLOG_CAMPAIGN_WORKER_TOKEN }}
+        shell: bash
+        run: |
+          today=$(date -u +%Y-%m-%d)
+          if [[ "$today" > "2027-03-25" || ( "$today" < "2026-12-25" && "$GITHUB_EVENT_NAME" != "workflow_dispatch" ) ]]; then
+            echo "Outside the 90-day campaign and final catch-up window."
+            exit 0
+          fi
+          test -n "$WORKER_TOKEN"
+          curl --fail-with-body --silent --show-error --max-time 115 \
+            --request POST \
+            --header "Authorization: Bearer $WORKER_TOKEN" \
+            --output /tmp/machine-campaign-receipt.json \
+            https://spectrapackmachines.com/api/cron/machine-blog-campaign
+          cat /tmp/machine-campaign-receipt.json
+      - name: Record weekly delivery audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # A small weekly status record also keeps this public repository
+          # active during the 90-day campaign (scheduled jobs can pause at 60
+          # days without repository activity). No customer data is included.
+          if [[ ! -f /tmp/machine-campaign-receipt.json || "$GITHUB_REF_NAME" != "main" ]]; then exit 0; fi
+          if [[ "$(date -u +%u)" != "7" && "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]]; then exit 0; fi
+          python3 - <<'PY'
+          import base64, datetime, json, os, urllib.request, urllib.error
+          url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/contents/reports/machine-blog-campaign-weekly.json'
+          headers = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
+          try:
+              with urllib.request.urlopen(urllib.request.Request(url + '?ref=main', headers=headers)) as response:
+                  previous = json.load(response)
+          except urllib.error.HTTPError as error:
+              if error.code != 404: raise
+              previous = {}
+          with open('/tmp/machine-campaign-receipt.json') as handle:
+              receipt = json.load(handle)
+          status = {'checkedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'campaign': 'machine-guides-20261225-20270324', 'worker': receipt, 'run': os.environ['GITHUB_SERVER_URL'] + '/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID']}
+          payload = {'message': 'Record weekly machine-blog delivery status', 'branch': 'main', 'content': base64.b64encode((json.dumps(status, indent=2) + '\n').encode()).decode()}
+          if previous.get('sha'): payload['sha'] = previous['sha']
+          request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={**headers, 'Content-Type': 'application/json'}, method='PUT')
+          with urllib.request.urlopen(request) as response:
+              print('Weekly campaign audit saved:', response.status)
+          PY
