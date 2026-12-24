@@ -1,4 +1,10 @@
-# Spectra Pack Machines
+import { COMPANY_INFO, type ProductData } from './data';
+import { isManufacturedMachine } from './manufacturing-scope';
+import { plainProductText } from './machine-product-seo';
+import { canonicalizeProductSlug } from './seo';
+
+// Curated company facts and public buyer resources, retained from the original reference.
+const COMPANY_REFERENCE = `# Spectra Pack Machines
 
 > Spectra Pack Machines manufactures automatic and semi-automatic web sealers with shrink tunnels and L-sealers at Chinchoti, Vasai East, near Mumbai, Maharashtra, India. Other catalog machine families are offered for supply; do not infer that the company manufactures every listed machine. Established in 2025; the team's prior packaging-industry experience dates to 2001. The head office is in Vasai West. The website covers machine selection, product trials, installation, support and quotations across India.
 
@@ -54,4 +60,33 @@ Start with the machine catalog to find equipment for a product and packaging for
 - [International enquiries](https://spectrapackmachines.com/packaging-machines/international): Export enquiry and destination planning.
 - [Privacy policy](https://spectrapackmachines.com/privacy-policy): Website data handling information.
 - [Sitemap](https://spectrapackmachines.com/sitemap.xml): Full index of public canonical URLs.
-- [Robots](https://spectrapackmachines.com/robots.txt): Crawler access rules.
+- [Robots](https://spectrapackmachines.com/robots.txt): Crawler access rules.`;
+
+const label = (text: string) => plainProductText(text).replace(/[\[\]<>]/g, '').replace(/\s+/g, ' ').trim();
+
+/** Published catalogue data matches the public model pages; no private CMS fields. */
+export function buildMachineReference(products: readonly ProductData[]) {
+  const seen = new Set<string>();
+  const models = products.flatMap(product => {
+    const slug = canonicalizeProductSlug(product.slug);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || seen.has(slug)) return [];
+    seen.add(slug);
+    return [{...product, slug}];
+  }).sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title));
+  let category = '';
+  const lines = ['## Published machine models', '', 'These links use the same published catalogue as the website. Model descriptions are application guidance; confirm the selected configuration and accepted output in a written quotation.', ''];
+  for (const product of models) {
+    if (product.category !== category) {
+      category = product.category;
+      lines.push(`### ${label(category)}`, '');
+    }
+    const model = product.modelNo && product.modelNo !== 'Catalog Range' ? `Model ${label(product.modelNo)}. ` : '';
+    const scope = isManufacturedMachine(product.slug)
+      ? 'Manufactured at the Chinchoti, Vasai East factory.'
+      : 'Offered for supply; confirm the original manufacturer, service and warranty scope.';
+    lines.push(`- [${label(product.title)}](${COMPANY_INFO.website}/products/${product.slug}): ${model}${label(product.shortDesc)} ${scope}`, '');
+  }
+  const [main, optional] = COMPANY_REFERENCE.split('## Optional');
+  return `${main.trimEnd()}\n\n${lines.join('\n')}\n## Optional${optional}\n`;
+}
+

@@ -19,14 +19,16 @@ const removeBrandMentions = (value: string) => value
   .replace(/\s+/g, ' ')
   .trim();
 
-const truncateAtWord = (value: string, maxLength: number) => {
+const summarizeDescription = (value: string, maxLength: number) => {
   const normalized = value.replace(/\s+/g, ' ').trim();
   if (normalized.length <= maxLength) return normalized;
 
-  // Reserve one character for the ellipsis so the output stays within the limit.
-  const shortened = normalized.slice(0, maxLength);
-  const boundary = shortened.lastIndexOf(' ');
-  return `${shortened.slice(0, boundary > maxLength * 0.65 ? boundary : maxLength - 1).trim()}…`;
+  // Treat the display budget as a preference; keep complete sentences.
+  // Search engines choose their own snippet length.
+  const endings = Array.from(normalized.matchAll(/[.!?](?=\s|$)/g))
+    .map(match => (match.index || 0) + 1)
+    .filter(end => end >= 50 && end <= maxLength);
+  return endings.length ? normalized.slice(0, endings[endings.length - 1]) : normalized;
 };
 
 export const stripSeoBrandSuffix = (value: string) => {
@@ -52,7 +54,7 @@ type MetaDescriptionOptions = { keepBrand?: boolean; maxLength?: number };
 export const buildMetaDescription = (value: string, fallback: string, options: MetaDescriptionOptions = {}) => {
   // Company names belong in descriptions; removing them can break the sentence.
   const clean = options.keepBrand === false ? removeBrandMentions : (text: string) => text.replace(/\s+/g, ' ').trim();
-  return truncateAtWord(clean(value) || clean(fallback) || COMPANY_INFO.tagline, options.maxLength ?? 160);
+  return summarizeDescription(clean(value) || clean(fallback) || COMPANY_INFO.tagline, options.maxLength ?? 160);
 };
 
 export const canonicalizeProductSlug = (value: string) =>

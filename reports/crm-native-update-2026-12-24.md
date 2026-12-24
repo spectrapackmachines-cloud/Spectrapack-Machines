@@ -19,3 +19,7 @@ Android uses version 1.6.0, code 8, and the same application ID and signing iden
 ## Publication order
 
 Publish matching GitHub release assets before deploying the website manifests or the dedicated Windows feed. Validate installer checksums and packaged sources with `npm run verify:release` and updater integration with `npm run smoke:packaged`. The website Android download must remain on the official same-origin URL. No signing keys, credentials or generated Windows binaries belong in the source commit.
+
+## Published verification
+
+Both GitHub releases (`crm-1.6.0` and `desktop-1.4.0`) were published on 24 December before the production branch update. The public website subsequently served Android 1.6.0/code 8, Windows 1.4.0 and the matching Windows update feed. The actual same-origin APK download matched its SHA-256; Windows Setup/blockmap downloads returned HTTP 200; feed SHA-512 and file size matched the verified build; all release metadata used no-store; server health returned OK. Employee device installation was not performed remotely.

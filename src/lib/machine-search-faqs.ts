@@ -3,6 +3,7 @@ import { machineBuyingGuide } from './machine-buying-guide';
 import { machinePriceGuidance, machinePriceSummary, formatMachinePrice } from './machine-price-guidance';
 import { isManufacturedMachine } from './manufacturing-scope';
 import { L_SEALER_PRODUCT_SLUG, L_SEALER_SELECTION_FAQS } from './l-sealer-selection';
+import { plainProductText } from './machine-product-seo';
 
 /** The same answers are rendered visibly and used in the Product FAQ markup. */
 export function machineSearchFaqs(product: ProductData) {
@@ -15,6 +16,11 @@ export function machineSearchFaqs(product: ProductData) {
       ? `${name} requires a complete-system quotation. Published component guides are ${pricing.items.map(item => `${item.label}: ${formatMachinePrice(item.amount)} per ${item.unit}`).join('; ')}. ${pricing.note}`
       : `${machinePriceSummary(pricing)} is the published indicative guide for ${name}. ${pricing.note} Confirm GST, freight, installation, training, delivery and warranty in the written quotation.`;
   const answers = [
+    { q: `What is ${name} used for?`, a: plainProductText(product.shortDesc || guide.overview || product.description) },
+    { q: `Does Spectra Pack Machines manufacture ${name}?`,
+      a: isManufacturedMachine(product.slug)
+        ? `Yes. ${name} belongs to our web sealer and L-sealer manufacturing range at Chinchoti, Vasai East, near Mumbai. Confirm the model, pack dimensions, film, accepted output and included equipment in your written quotation.`
+        : `${name} is offered for supply and application review. Spectra Pack Machines manufactures web sealers with shrink tunnels and L-sealers; other catalogue families are supply enquiries. Confirm the original manufacturer, selected model, installation, service and warranty scope in the written quotation.` },
     { q: `What should I check before buying ${name}?`, a: `${guide.overview || product.shortDesc} Selection checks: ${guide.checks.join('; ')}.` },
     { q: `What is the price of ${name} in India?`, a: price },
     { q: `How should I test ${name} before ordering?`, a: guide.trial },
