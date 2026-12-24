@@ -1,6 +1,6 @@
 {
-  "versionName": "1.4.0",
-  "url": "https://github.com/spectrapackmachines-cloud/Spectrapack-Machines/releases/download/desktop-1.4.0/Spectra-CRM-Desktop-1.4.0-x64-Setup.exe",
-  "sha256": "d94fc57e16e9f72358a9a67a4aa0f0bb434b05839e8f41c5faba798f15802bec",
-  "notes": "Opens the current CRM calling workspace with Hot, Warm and Cold categories and admin/developer-only Bogus lead recovery. Refreshes cached CRM resources after an app update while retaining login and settings. Installed 1.3.0 or newer apps update in the background and install when you choose Quit Spectra CRM or Restart and install after saving work. Older and portable copies need this Setup once to enable automatic updates."
+  "versionName": "1.4.1",
+  "url": "https://github.com/spectrapackmachines-cloud/Spectrapack-Machines/releases/download/desktop-1.4.1/Spectra-CRM-Desktop-1.4.1-x64-Setup.exe",
+  "sha256": "40a44135d92ab4de85bc4983d1dcbb546b86e3976dc6bc86ff41afca773fef1c",
+  "notes": "Update and restart downloads the Windows update inside CRM and installs it automatically after your click. Save your work first; Keep working pauses the restart. Older or portable apps retain their existing first-update flow. Your login profile is retained."
 }

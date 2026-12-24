@@ -16,10 +16,11 @@ import java.util.Arrays;
 /** A user-approved download, SHA-256 and installed signing certificate checks, then Android's installer. */
 final class CrmUpdates {
     private final Activity activity;
-    private volatile boolean checking,downloading;
+    private volatile boolean checking,downloading,directRequested;
     private File pending;
     private long lastCheck;
     CrmUpdates(Activity activity) { this.activity=activity; }
+    void start() { if(downloading)return;directRequested=true;check(true); }
     private HttpURLConnection connection(String address) throws Exception {
         if(!CrmUrls.isTrustedOrigin(address))throw new IOException();
         HttpURLConnection connection=(HttpURLConnection)new URL(address).openConnection();
@@ -40,8 +41,8 @@ final class CrmUpdates {
                 int code=release.getInt("versionCode"), installed=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionCode;
                 String url=release.getString("url"),sha=release.getString("sha256");
                 if(!CrmUrls.isTrustedOrigin(url)||!Uri.parse(url).getPath().startsWith("/downloads/")||!Uri.parse(url).getPath().endsWith(".apk")||!sha.matches("[a-f0-9]{64}"))throw new IOException();
-                activity.runOnUiThread(()->{if(activity.isFinishing())return;if(code>installed)new AlertDialog.Builder(activity).setTitle("Spectra CRM update available").setMessage("Version "+release.optString("versionName")+"\n"+release.optString("notes","New CRM improvements")+"\n\nDownload the update, then confirm installation in Android.").setNegativeButton("Later",null).setPositiveButton("Download update",(dialog,which)->download(url,sha,code)).show();else if(manual)message("Your app is up to date.");});
-            }catch(Exception ignored){if(manual)activity.runOnUiThread(()->message("Could not check for updates. Please retry when connected."));}
+                activity.runOnUiThread(()->{boolean direct=directRequested;directRequested=false;if(activity.isFinishing()||downloading)return;if(code>installed){if(direct)download(url,sha,code);else new AlertDialog.Builder(activity).setTitle("Spectra CRM update available").setMessage("Version "+release.optString("versionName")+"\n"+release.optString("notes","New CRM improvements")+"\n\nDownload the update, then confirm installation in Android.").setNegativeButton("Later",null).setPositiveButton("Download update",(dialog,which)->download(url,sha,code)).show();}else if(manual||direct)message("Your app is up to date.");});
+            }catch(Exception ignored){boolean report=manual||directRequested;directRequested=false;if(report)activity.runOnUiThread(()->message("Could not check for updates. Please retry when connected."));}
             finally {if(response!=null)response.disconnect();checking=false;}
         },"crm-update-check").start();
     }

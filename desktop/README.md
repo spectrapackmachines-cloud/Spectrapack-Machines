@@ -1,5 +1,11 @@
 # Spectra CRM Desktop for Windows
 
+## Version 1.4.1 - Update and restart
+
+After saving work, Update and restart starts the verified native download and installs/reopens CRM when ready, without an extra native confirmation. Keep working cancels the pending restart; failed transfers, logout, navigation and Windows shutdown discard that direct-install request. Background downloads still do not restart CRM without a user's update click. The installer and login profile are retained.
+
+This patch publishes the installed Windows Setup. Existing portable clients use Setup once to enable the native updater. Older installed clients use their existing confirmation/normal-quit flow to install 1.4.1; the direct command becomes available after that upgrade. Build Setup alone with `npx electron-builder --win nsis --x64 --publish never`, then validate with `npm run verify:release -- --installer-only` and `npm run smoke:packaged`. The regular two-format build and verification remain available.
+
 ## Version 1.4.0 - current CRM calling workspace
 
 Opens the lead calling workspace with Hot, Warm, Cold and Bogus categories. The first launch after an application upgrade clears only the dedicated CRM HTTP cache; login cookies, local storage and notification settings are retained. Reload latest CRM (Ctrl+R) bypasses the HTTP cache. Administrators and the developer owner retain exclusive access to Bogus leads and can restore mistakes.
@@ -31,7 +37,7 @@ Windows 10/11 x64 desktop companion for the live Spectra CRM. Staff and admins u
 
 ## Install and use
 
-Run `artifacts/desktop/Spectra-CRM-Desktop-1.4.0-x64-Setup.exe`. The installer creates Desktop and Start Menu shortcuts for the current Windows user, without administrator rights. A portable EXE is also built for computers where installation is inconvenient. Keep the portable EXE in a stable folder.
+Run `artifacts/desktop/Spectra-CRM-Desktop-1.4.1-x64-Setup.exe`. The installer creates Desktop and Start Menu shortcuts for the current Windows user, without administrator rights. A portable EXE is also built by the regular build for computers where installation is inconvenient. Keep the portable EXE in a stable folder.
 
 The shared CRM includes role-scoped leads, source/date/interest filters, notes, assignment, follow-ups, work history, sharing, import/export, team and website management, integrations, and the existing PIN-protected developer tools. Phone, WhatsApp, meeting and email links open the appropriate installed app/browser. Telephone calls need a supported Windows phone handler or the existing configured CRM calling provider.
 

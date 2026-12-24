@@ -1,3 +1,7 @@
+## Android 1.6.1 - direct in-app updates
+
+Update now calls the foreground native installer flow directly. The APK downloads and is verified inside CRM, then Android presents its required installation confirmation. Android may require its one-time permission to install updates from CRM. Login, app identity, signing certificate and permissions are retained. Older installed apps use their existing update confirmation to install 1.6.1; the new direct command becomes available after that upgrade.
+
 ## Android 1.6.0 - current CRM screens
 
 Loads the live Hot, Warm, Cold and Bogus lead workspace. The first launch after an APK update clears only cached web resources; login cookies and local storage stay intact. Reload CRM also refreshes cached web resources. Bogus lead access and recovery are enforced by the server for admins and the developer owner.

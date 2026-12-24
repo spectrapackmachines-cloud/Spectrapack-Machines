@@ -34,7 +34,7 @@ function sendState() {
   win.webContents.send('crm:state', {
     deviceId: settings.deviceId, version: app.getVersion(), platform: 'desktop',
     foreground: win.isVisible() && win.isFocused() && !win.isMinimized(),
-    notifications: settings.alerts,
+    notifications: settings.alerts, directUpdate: !!updates,
     location: locationStatus,
     update: updates?.state() || { status: 'manual', version: '', percent: 0 },
   });
@@ -60,6 +60,7 @@ function clearNotices() {
 }
 
 function resetAccount() {
+  updates?.cancelInstall();
   locationWanted = false; locationApproved = false; pauseLocation();
   generation++; alertReader.clear(); activeUser = null; previous = null; reminded = {}; clearNotices();
   pollStatus = 'Sign in to receive lead alerts'; refreshTray(); sendState();
@@ -176,6 +177,7 @@ async function poll() {
     if (token !== generation || quitting) return;
     if (!workspace) { resetAccount(); return; }
     if (activeUser !== workspace.viewer.userId) {
+      if (activeUser) updates?.cancelInstall();
       clearNotices(); previous = null; reminded = {}; activeUser = workspace.viewer.userId;
     }
     const current = snapshotOf(workspace);
@@ -314,6 +316,7 @@ async function createWindow() {
   for (const event of ['focus', 'blur', 'show', 'hide', 'minimize', 'restore']) win.on(event, () => { syncLocation(); sendState(); });
   win.webContents.on('did-start-navigation', (_event, url, inPlace, mainFrame) => {
     if (mainFrame && !inPlace) {
+      updates?.cancelInstall();
       locationWanted = false; pauseLocation(); clearTimeout(connectionTimer);
       if (trustedUrl(url)) connectionTimer = setTimeout(() => {
         win.webContents.stop(); void win.loadFile(join(__dirname, 'offline.html')).catch(() => undefined);
@@ -363,6 +366,14 @@ async function createWindow() {
   ipcMain.handle('crm:alerts', (event, enabled) => { if (!trustedSender(event) || typeof enabled !== 'boolean') return { enabled: false }; setAlerts(enabled); return { enabled: settings.alerts }; });
   ipcMain.handle('crm:location', (event, enabled) => trustedSender(event) && typeof enabled === 'boolean' ? setLocation(enabled) : { location: 'off' });
   ipcMain.handle('crm:update', event => trustedSender(event) ? showUpdates() : { opened: false });
+  ipcMain.handle('crm:install-update', async event => {
+    if (!trustedSender(event) || !win.isFocused() || !win.isVisible() || !updates) return {opened:false};
+    return {opened:true, started:await updates.install(), update:updates.state()};
+  });
+  ipcMain.handle('crm:cancel-update', event => {
+    if (!trustedSender(event) || !updates) return {opened:false};
+    updates.cancelInstall(); return {opened:true, update:updates.state()};
+  });
   ipcMain.handle('crm:test-alarm',event=>{if(!trustedSender(event))return {opened:false};alarms?.add({id:`test:${Date.now()}`,leadId:'',followUp:new Date().toISOString(),userId:activeUser});return {opened:true};});
   tray = new Tray(nativeImage.createFromPath(icon)); tray.on('double-click', showWindow); refreshTray();
   installMenu(); load();

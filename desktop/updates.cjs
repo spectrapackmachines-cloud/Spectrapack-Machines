@@ -11,8 +11,9 @@ function createUpdates({ updater, onState = () => {}, onReady = () => {}, now = 
   setTimer = setTimeout, clearTimer = clearTimeout }) {
   let state = { status: 'idle', version: '', percent: 0 };
   let timer, pending, started = false, stopped = false, lastCheck = -Infinity;
+  let installRequested = false, installing = false;
   const announced = new Set();
-  const snapshot = () => ({ ...state });
+  const snapshot = () => ({ ...state, installRequested });
   function change(patch) {
     if (stopped) return;
     state = { ...state, ...patch };
@@ -39,16 +40,18 @@ function createUpdates({ updater, onState = () => {}, onReady = () => {}, now = 
     const percent = Number.isFinite(info.percent) ? Math.max(0, Math.min(100, Math.floor(info.percent))) : 0;
     if (percent !== state.percent) change({ status: 'downloading', percent });
   });
-  updater.on('update-not-available', () => change({ status: 'current', version: '', percent: 0 }));
+  updater.on('update-not-available', () => { installRequested = false; change({ status: 'current', version: '', percent: 0 }); });
   updater.on('update-downloaded', info => {
     if (stopped) return;
     clearTimer(timer);
     change({ status: 'downloaded', version: info.version, percent: 100 });
-    if (!announced.has(info.version)) { announced.add(info.version); onReady(snapshot()); }
+    const first = !announced.has(info.version); announced.add(info.version);
+    if (installRequested) restart();
+    else if (first && !installing) onReady(snapshot());
   });
   // Never expose server/installer paths to the renderer or interrupt CRM work.
   // Keep this error listener during shutdown in case a download is still ending.
-  updater.on('error', () => { change({ status: 'error', percent: 0 }); schedule(RETRY_INTERVAL); });
+  updater.on('error', () => { installRequested = false; change({ status: 'error', percent: 0 }); schedule(RETRY_INTERVAL); });
 
   function check(force = false) {
     if (stopped) return Promise.resolve(snapshot());
@@ -64,29 +67,42 @@ function createUpdates({ updater, onState = () => {}, onReady = () => {}, now = 
         // Attach immediately: an automatic download rejection must not become an
         // unhandled promise rejection when Wi-Fi disconnects during transfer.
         if (result?.downloadPromise) void result.downloadPromise.catch(() => {
+          installRequested = false;
           change({ status: 'error', percent: 0 }); schedule(RETRY_INTERVAL);
         });
-      } catch { change({ status: 'error', percent: 0 }); }
+      } catch { installRequested = false; change({ status: 'error', percent: 0 }); }
       finally { pending = null; schedule(state.status === 'error' ? RETRY_INTERVAL : CHECK_INTERVAL); }
       return snapshot();
     });
     return pending;
   }
 
+  function cancelInstall() { installRequested = false; change({}); }
+  function restart() {
+    if (stopped || installing || state.status !== 'downloaded') return false;
+    installing = true; installRequested = false;
+    try { updater.quitAndInstall(true, true); return true; }
+    catch { installing = false; change({ status: 'error', percent: 0 }); return false; }
+  }
   return {
     state: snapshot,
     check,
+    async install() {
+      if (stopped || installing) return false;
+      installRequested = true; change({});
+      if (state.status === 'downloaded') return restart();
+      const result = await check(true);
+      if (result.status === 'current' || result.status === 'error') { cancelInstall(); return false; }
+      return true;
+    },
+    cancelInstall,
     start() { if (!started && !stopped) { started = true; schedule(10000); } },
     resume() { if (started && !stopped) void check(); },
     // Windows can terminate a detached installer during shutdown/logoff. Keep
     // the validated cached update for the next normal application quit instead.
-    sessionEnding() { updater.autoInstallOnAppQuit = false; },
-    restart() {
-      if (stopped || state.status !== 'downloaded') return false;
-      try { updater.quitAndInstall(true, true); return true; }
-      catch { change({ status: 'error', percent: 0 }); return false; }
-    },
-    stop() { stopped = true; clearTimer(timer); },
+    sessionEnding() { cancelInstall(); updater.autoInstallOnAppQuit = false; },
+    restart,
+    stop() { installRequested = false; stopped = true; clearTimer(timer); },
   };
 }
 

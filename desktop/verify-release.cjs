@@ -29,7 +29,7 @@ for (const filename of ['main.cjs', 'updates.cjs', 'notifications.cjs', 'preload
 }
 assert.equal(JSON.parse(extractFile(asar, 'package.json')).version, version);
 assert.equal(JSON.parse(extractFile(asar, join('node_modules','electron-updater','package.json'))).version, '6.8.11');
-for (const filename of [setup, portable]) {
+for (const filename of process.argv.includes('--installer-only') ? [setup] : [setup, portable]) {
   const hash = createHash('sha256').update(readFileSync(join(output, filename))).digest('hex');
   writeFileSync(join(output, `${filename}.sha256`), `${hash}  ${filename}\n`);
   console.log(`${filename}: ${hash}`);

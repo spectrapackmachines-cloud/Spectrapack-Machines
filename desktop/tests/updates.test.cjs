@@ -90,3 +90,33 @@ test('offline checks retry quietly; shutdown skips install to avoid a partial Wi
   await h.updates.check(true);assert.equal(h.calls,1);
   assert.equal(h.ready.length,0);
 });
+
+test('an explicit Update now click downloads then installs once without a second dialog', async () => {
+  const h=setup(updater=>{updater.emit('update-available',{version:'1.4.2'});return {};});
+  h.updates.start();assert.equal(await h.updates.install(),true);
+  assert.equal(h.updates.state().installRequested,true);assert.equal(h.installs,0);
+  h.updater.emit('update-downloaded',{version:'1.4.2'});
+  assert.equal(h.installs,1);assert.equal(h.ready.length,0);
+  h.updater.emit('update-downloaded',{version:'1.4.2'});
+  assert.equal(await h.updates.install(),false);assert.equal(h.installs,1);
+});
+
+test('a ready verified update installs immediately; cancelling a pending restart preserves work', async () => {
+  const ready=setup(()=>({}));ready.updater.emit('update-downloaded',{version:'1.4.2'});
+  assert.equal(await ready.updates.install(),true);assert.equal(ready.installs,1);
+  const h=setup(updater=>{updater.emit('update-available',{version:'1.4.2'});return {};});
+  await h.updates.install();h.updates.cancelInstall();
+  h.updater.emit('update-downloaded',{version:'1.4.2'});
+  assert.equal(h.installs,0);assert.equal(h.updates.state().installRequested,false);assert.equal(h.ready.length,1);
+});
+
+test('failed or interrupted direct updates never install later without fresh approval', async () => {
+  const h=setup(updater=>{updater.emit('update-available',{version:'1.4.2'});return {};});
+  await h.updates.install();h.updater.emit('error',new Error('checksum mismatch'));
+  assert.equal(h.updates.state().installRequested,false);
+  h.updater.emit('update-downloaded',{version:'1.4.2'});assert.equal(h.installs,0);
+  const ending=setup(updater=>{updater.emit('update-available',{version:'1.4.2'});return {};});
+  await ending.updates.install();ending.updates.sessionEnding();
+  ending.updater.emit('update-downloaded',{version:'1.4.2'});
+  assert.equal(ending.installs,0);assert.equal(ending.updater.autoInstallOnAppQuit,false);
+});

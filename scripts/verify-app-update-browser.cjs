@@ -6,7 +6,7 @@ const {build}=require('esbuild');
 const toolsRoot=process.env.CRM_BROWSER_TOOLS || path.resolve('../../.tmp/lead-temperature-browser/node_modules');
 const {chromium}=require(path.join(toolsRoot,'playwright'));
 const root=process.cwd(),output=path.resolve('.tmp/app-update-browser');
-const manifests={desktop:{...require('../public/downloads/desktop-release.json'),id:'desktop-1.4.0',platform:'desktop'},android:{...require('../public/downloads/android-release.json'),id:'android-1.6.0',platform:'android'}};
+const manifests=Object.fromEntries(['desktop','android'].map(platform=>{const value=require(`../public/downloads/${platform}-release.json`);return [platform,{...value,id:`${platform}-${value.versionName}`,platform}];}));
 async function main(){
   await fs.mkdir(output,{recursive:true});
   await fs.writeFile(path.join(output,'fixture.tsx'),`import React from 'react';import{createRoot}from'react-dom/client';import Notice from '${path.join(root,'src/components/admin/AppUpdateNotice').replaceAll('\\','/')}';import '${path.join(root,'src/app/globals.css').replaceAll('\\','/')}';const root=createRoot(document.getElementById('root'));window.__render=()=>root.render(<Notice/>);window.__render();`);
@@ -24,15 +24,15 @@ async function main(){
   const origin=`http://127.0.0.1:${server.address().port}`;
   const browser=await chromium.launch({channel:'chrome',headless:true});
   const errors=[],results=[];
-  async function fixture({platform='desktop',version=platform==='desktop'?'1.3.0':'1.5.1',legacy=false,native=true,forged=false,offline=false,storageBlocked=false}={}){
+  async function fixture({platform='desktop',version=platform==='desktop'?'1.3.0':'1.5.1',legacy=false,native=true,directUpdate=false,forged=false,offline=false,storageBlocked=false}={}){
     const context=await browser.newContext({viewport:{width:1440,height:1000},userAgent:platform==='browser'?'Mozilla Windows Chrome':`Mozilla ${platform==='desktop'?'SpectraDesktop':'SpectraCRM'}/${version}`});
-    await context.addInitScript(({platform,version,legacy,native,storageBlocked})=>{
+    await context.addInitScript(({platform,version,legacy,native,directUpdate,storageBlocked})=>{
       window.__session={status:'authenticated',data:{user:{id:'fixture-staff',role:'staff'}}};
       window.__requests=[];window.__opened=[];
       window.open=url=>{window.__opened.push(url);return null;};
-      if(native&&platform!=='browser')window.SpectraCRM={state:{platform,version,deviceId:'fixture-device',foreground:true,notifications:false,location:'off',update:{status:'idle',version:'',percent:0}},request:async input=>{window.__requests.push(input);if(input.type==='check_update'&&legacy)throw Error('Old client');return {opened:true};}};
+      if(native&&platform!=='browser')window.SpectraCRM={state:{platform,version,directUpdate,deviceId:'fixture-device',foreground:true,notifications:false,location:'off',update:{status:'idle',version:'',percent:0}},request:async input=>{window.__requests.push(input);if(input.type==='check_update'&&legacy)throw Error('Old client');if(input.type==='cancel_update'){window.SpectraCRM.state.update.installRequested=false;window.dispatchEvent(new Event('spectra-native-state'));}return {opened:true};}};
       if(storageBlocked)Object.defineProperty(window,'localStorage',{get(){throw Error('Fixture storage denied');}});
-    },{platform,version,legacy,native,storageBlocked});
+    },{platform,version,legacy,native,directUpdate,storageBlocked});
     const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource|ERR_FAILED/.test(message.text()))errors.push(message.text());});
     let requests=0;
@@ -75,7 +75,7 @@ async function main(){
     await android.page.setViewportSize({width:320,height:800});await android.page.screenshot({path:path.join(output,'android-update.png')});await android.context.close();
     results.push('Android: correct APK/version and existing native download/install prompt');
 
-    for(const options of [{platform:'desktop',version:'1.4.0'},{platform:'desktop',version:'1.10.0'},{platform:'android',version:'1.6.0'},{platform:'browser'},{forged:true}]){
+    for(const options of [{platform:'desktop',version:manifests.desktop.versionName},{platform:'desktop',version:'1.10.0'},{platform:'android',version:manifests.android.versionName},{platform:'browser'},{forged:true}]){
       const current=await fixture(options);await current.page.waitForTimeout(250);assert.equal(await current.notice.count(),0,JSON.stringify(options));await current.context.close();
     }
     results.push('No unnecessary prompt for current/newer apps, ordinary browsers or forged download URLs');
@@ -84,6 +84,18 @@ async function main(){
     await recovery.page.evaluate(()=>window.dispatchEvent(new Event('online')));await recovery.notice.waitFor();
     await recovery.page.getByRole('button',{name:'Remind me later',exact:true}).click();await recovery.page.evaluate(()=>window.dispatchEvent(new Event('online')));await recovery.page.waitForTimeout(200);assert.equal(await recovery.notice.count(),0);await recovery.context.close();
     results.push('Reconnect retry and snooze work even when browser storage is blocked');
+    const direct=await fixture({directUpdate:true});await direct.notice.waitFor();
+    await direct.page.getByRole('button',{name:'Update and restart',exact:true}).click();
+    assert.equal((await direct.page.evaluate(()=>window.__requests))[0].type,'install_update');
+    assert.deepEqual(await direct.page.evaluate(()=>window.__opened),[]);
+    await direct.page.evaluate(()=>{window.SpectraCRM.state.update={status:'downloading',percent:38,version:'1.4.1',installRequested:true};window.dispatchEvent(new Event('spectra-native-state'));});
+    await direct.page.getByRole('button',{name:'Keep working',exact:true}).click();await direct.notice.waitFor({state:'detached'});
+    assert.ok((await direct.page.evaluate(()=>window.__requests)).some(request=>request.type==='cancel_update'));await direct.context.close();
+    const directPhone=await fixture({platform:'android',directUpdate:true});await directPhone.notice.waitFor();
+    await directPhone.page.getByRole('button',{name:'Update now',exact:true}).click();
+    assert.equal((await directPhone.page.evaluate(()=>window.__requests))[0].type,'install_update');
+    assert.deepEqual(await directPhone.page.evaluate(()=>window.__opened),[]);await directPhone.context.close();
+    results.push('Direct Windows/Android buttons invoke install_update without opening a browser; Keep working cancels the pending restart');
     assert.deepEqual(errors,[],'No browser runtime or console errors');
     await fs.writeFile(path.join(output,'results.json'),JSON.stringify({at:new Date().toISOString(),results,errors},null,2));
     for(const result of results)console.log('PASS '+result);

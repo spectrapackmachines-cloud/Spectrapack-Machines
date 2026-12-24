@@ -25,8 +25,8 @@ for(const platform of ['desktop','android']) {
   for(const url of ['https://attacker.invalid/update.exe',release.url+'?redirect=1',release.url.replace('https:','http:')])assert.equal(helpers.readAppRelease({...release,url},platform),null);
 }
 const announcement=releases.appReleaseAnnouncement(),event=releases.androidReleaseEvent();
-assert.equal(announcement.id,'desktop-1.4.0');
-assert.equal(announcement.releases.android.versionName,'1.6.0');
+assert.equal(announcement.id,'desktop-1.4.1');
+assert.equal(announcement.releases.android.versionName,'1.6.1');
 assert.match(event.id,/^[a-f0-9-]{36}$/);
 assert.equal(event.id,releases.androidReleaseEvent().id);
 assert.ok(!JSON.stringify(event).includes('phone'));
@@ -36,7 +36,7 @@ const http={'CRM_PRIVATE_HEADERS':headers,crmUnauthorizedResponse:()=>NextRespon
 const auth={getAdminRequestContext:async()=>viewer};
 const route=load('src/app/api/crm/release/route.ts',{'next/server':{NextRequest,NextResponse},'@/lib/admin-auth':auth,'@/lib/crm-app-releases':releases,'@/lib/crm-http':http});
 const broadcast=load('src/app/api/admin/app-updates/notify/route.ts',{'next/server':{NextRequest,NextResponse},'@/lib/admin-auth':auth,'@/lib/crm-types':{isCrmOwnerRole:role=>['admin','owner'].includes(role)},'@/lib/crm-policy':{isCrmUuid:value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value)},'@/lib/crm-app-releases':releases,'@/lib/crm-push':{dispatchAppReleasePush:async()=>{broadcastCalls++;return {configured:true,sent:1,failed:0};}},'@/lib/rate-limit':{enforceMappedRateLimit:async()=>({})},'@/lib/crm-http':http});
-const request=()=>new NextRequest('https://spectrapackmachines.com/api/admin/app-updates/notify',{method:'POST',body:JSON.stringify({releaseId:'android-1.6.0'}),headers:{'Content-Type':'application/json'}});
+const request=()=>new NextRequest('https://spectrapackmachines.com/api/admin/app-updates/notify',{method:'POST',body:JSON.stringify({releaseId:'android-1.6.1'}),headers:{'Content-Type':'application/json'}});
 async function main(){
   assert.equal((await route.GET(new NextRequest('https://spectrapackmachines.com/api/crm/release'))).status,401);
   assert.equal((await broadcast.POST(request())).status,401);

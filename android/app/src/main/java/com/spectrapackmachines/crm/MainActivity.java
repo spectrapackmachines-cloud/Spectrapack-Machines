@@ -189,6 +189,7 @@ public final class MainActivity extends Activity implements CrmWebClient.Screen,
     @Override protected void onPause() { mobile.pause(); web.onPause(); CookieManager.getInstance().flush(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (mobile != null) mobile.resume(); if(updates!=null)updates.resume(); }
     void checkUpdate() { updates.check(true); }
+    void installUpdate() { updates.start(); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent);setIntent(intent);CrmAlertNotifications.dismiss(this,intent.getStringExtra("followUpEventId"));String id=intent.getStringExtra("leadId");if(id!=null&&id.matches("[a-fA-F0-9-]{36}"))web.loadUrl(CrmUrls.HOME+"?lead="+id);else if(intent.getBooleanExtra("checkUpdate",false)){web.loadUrl(CrmUrls.HOME+"?tab=profile");updates.check(true);} }
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) { super.onRequestPermissionsResult(request, permissions, results); if (request == CrmMobileBridge.LOCATION_PERMISSION) mobile.permissionsResult();if(request==CrmPush.PERMISSION)mobile.pushPermissionsResult(); }
     @Override protected void onDestroy() {

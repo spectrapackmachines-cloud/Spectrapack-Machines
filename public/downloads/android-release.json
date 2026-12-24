@@ -1,7 +1,7 @@
 {
-  "sha256": "a1b663bf8a0a5e9c19e929c1f583ff62bf66def17d06a6928da5d12c6081ab26",
-  "notes": "Hot, Warm and Cold calling categories; admin/developer-only Bogus lead recovery; refresh the latest CRM after an app update while retaining your login.",
-  "url": "https://spectrapackmachines.com/downloads/Spectra-CRM-1.6.0.apk",
-  "versionCode": 8,
-  "versionName": "1.6.0"
+  "versionName": "1.6.1",
+  "url": "https://spectrapackmachines.com/downloads/Spectra-CRM-1.6.1.apk",
+  "sha256": "3a5b331c06ab406a4f3662444115e477d5799df4e13812aaf7682269b19fc1a9",
+  "notes": "Update now starts the verified download inside CRM; Android asks only for its required installation confirmation. Includes current lead categories and retains your login.",
+  "versionCode": 9
 }

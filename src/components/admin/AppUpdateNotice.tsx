@@ -55,6 +55,7 @@ function UpdateNotice({userId}: {userId:string}) {
     document.addEventListener('visibilitychange',visible);
     return () => {
       active=false;request?.abort();clearInterval(interval);
+      if(window.SpectraCRM?.state.update?.installRequested)void window.SpectraCRM.request({type:'cancel_update'}).catch(()=>undefined);
       window.removeEventListener('spectra-native-ready',ready);
       window.removeEventListener('spectra-native-state',stateChanged);
       window.removeEventListener('focus',visible);window.removeEventListener('online',visible);
@@ -65,7 +66,13 @@ function UpdateNotice({userId}: {userId:string}) {
   if (!release || dismissed || !identity || compareAppVersions(identity.version,release.versionName) !== -1) return null;
   const ready = release.platform === 'desktop' && native?.update?.status === 'downloaded';
   const downloading = release.platform === 'desktop' && native?.update?.status === 'downloading';
-  const later = () => {
+  const direct = !!native?.directUpdate;
+  const installing = !!native?.update?.installRequested;
+  const later = async () => {
+    if(installing && window.SpectraCRM) {
+      try {const result=await window.SpectraCRM.request({type:'cancel_update'});if(!result.opened)throw Error();}
+      catch {setMessage('Could not pause the restart. Keep CRM open and retry before the download finishes.');return;}
+    }
     const until=Date.now()+4*60*60*1000;snooze.current=until;setDismissed(true);
     try {localStorage.setItem(`spectra-app-update:${userId}:${release.id}`,String(until));}catch{}
   };
@@ -74,8 +81,12 @@ function UpdateNotice({userId}: {userId:string}) {
     try {
       if(window.SpectraCRM) {
         try {
-          const result=await window.SpectraCRM.request({type:'check_update'});
-          if(result.opened){setMessage(release.platform==='android'?'Confirm Download update, then Install in the Android prompt.':'Follow the app update prompt. Save your work before restarting.');return;}
+          const result=await window.SpectraCRM.request({type:direct?'install_update':'check_update'});
+          if(result.opened){
+            if(direct) setMessage(result.started===false?'No new update could be started. Retry when connected.':release.platform==='android'?'The updater is running inside CRM. Tap Install when Android asks.':'CRM will restart when the download is ready. Choose Keep working to pause the restart.');
+            else setMessage('Follow this version’s update prompt. This release enables direct updates inside CRM.');
+            return;
+          }
         } catch { /* Older clients can use their existing external-download bridge. */ }
         if(await openNativeContact(release.url)){setMessage('Download opened. Install it over your existing app; keep your login profile.');return;}
       }
@@ -84,13 +95,14 @@ function UpdateNotice({userId}: {userId:string}) {
     } catch {setMessage('Could not open the updater. Use the official download link below, then install over your current app.');}
     finally {setBusy(false);}
   };
-  return <aside className={styles.notice} role="dialog" aria-labelledby="app-update-title" aria-describedby="app-update-description" onKeyDown={event=>{if(event.key==='Escape')later();}}>
-    <button type="button" className={styles.close} aria-label="Remind me about this update later" onClick={later}><X size={18}/></button>
+  return <aside className={styles.notice} role="dialog" aria-labelledby="app-update-title" aria-describedby="app-update-description" onKeyDown={event=>{if(event.key==='Escape')void later();}}>
+    <button type="button" className={styles.close} aria-label="Remind me about this update later" onClick={()=>void later()}><X size={18}/></button>
     <p className={styles.eyebrow}>{release.platform==='desktop'?'WINDOWS APP':'ANDROID APP'} UPDATE</p>
     <h2 id="app-update-title">Spectra CRM {release.versionName} is ready</h2>
     <p id="app-update-description">Update from {identity.version} for Hot, Warm and Cold calling categories and protected Bogus lead recovery. Your login stays saved.</p>
+    {direct && <p>{release.platform==='desktop'?'Save your work first. CRM will download the update and restart automatically.':'The update downloads inside CRM. Android will ask you to confirm Install.'}</p>}
     {downloading && <div role="status"><p>Downloading: {native?.update?.percent||0}%</p><progress aria-label="App update download" max={100} value={native?.update?.percent||0}/></div>}
-    <div className={styles.actions}><button type="button" className={styles.primary} disabled={busy||downloading} onClick={()=>void update()}><Download size={17}/>{busy?'Opening updater…':downloading?'Downloading…':ready?'Restart and install':'Update now'}</button><button type="button" onClick={later}>Remind me later</button></div>
+    <div className={styles.actions}><button type="button" className={styles.primary} disabled={busy||downloading&&(!direct||installing)} onClick={()=>void update()}><Download size={17}/>{busy?'Starting update…':installing?'Updating…':downloading?(direct?'Install when ready':'Downloading…'):ready?'Restart and install':direct&&release.platform==='desktop'?'Update and restart':'Update now'}</button><button type="button" onClick={()=>void later()}>{installing?'Keep working':'Remind me later'}</button></div>
     <a className={styles.download} href={release.url} target="_blank" rel="noopener noreferrer">Download {release.platform==='desktop'?'Windows Setup':'Android APK'} directly</a>
     {message && <p role="status">{message}</p>}
   </aside>;

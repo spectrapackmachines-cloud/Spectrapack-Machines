@@ -1,10 +1,10 @@
 'use client';
-export type DesktopUpdateState = { status: 'manual'|'idle'|'checking'|'current'|'downloading'|'downloaded'|'error'; version: string; percent: number };
-export type NativeState = { deviceId: string; version: string; foreground: boolean; location: 'off'|'on'|'denied'|'unavailable'; notifications?:boolean; platform?:'android'|'desktop'; update?:DesktopUpdateState };
-export type NativeRequest = { type: 'location_start'|'location_stop'|'open_external'|'push_enable'|'push_bind'|'push_disable'|'check_update'|'test_alarm'; url?: string; config?:{projectId:string;applicationId:string;apiKey:string;senderId:string}; deviceKey?:string };
+export type DesktopUpdateState = { status: 'manual'|'idle'|'checking'|'current'|'downloading'|'downloaded'|'error'; version: string; percent: number; installRequested?:boolean };
+export type NativeState = { deviceId: string; version: string; foreground: boolean; location: 'off'|'on'|'denied'|'unavailable'; notifications?:boolean; platform?:'android'|'desktop'; directUpdate?:boolean; update?:DesktopUpdateState };
+export type NativeRequest = { type: 'location_start'|'location_stop'|'open_external'|'push_enable'|'push_bind'|'push_disable'|'check_update'|'install_update'|'cancel_update'|'test_alarm'; url?: string; config?:{projectId:string;applicationId:string;apiKey:string;senderId:string}; deviceKey?:string };
 declare global {
   interface Window {
-    SpectraCRM?: { state: NativeState; request: (input: NativeRequest) => Promise<{ opened?: boolean; location?: NativeState['location']; token?:string; enabled?:boolean; update?:DesktopUpdateState }> };
+    SpectraCRM?: { state: NativeState; request: (input: NativeRequest) => Promise<{ opened?: boolean; started?:boolean; location?: NativeState['location']; token?:string; enabled?:boolean; update?:DesktopUpdateState }> };
   }
 }
 export const openNativeContact = async (url: string) => {

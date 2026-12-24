@@ -12,6 +12,8 @@ if (location.origin === TRUSTED && process.isMainFrame) {
       if (input.type === 'location_start' || input.type === 'location_stop') return ipcRenderer.invoke('crm:location', input.type === 'location_start');
       if (input.type === 'open_external') return ipcRenderer.invoke('crm:external', String(input.url || ''));
       if (input.type === 'check_update') return ipcRenderer.invoke('crm:update');
+      if (input.type === 'install_update') return ipcRenderer.invoke('crm:install-update');
+      if (input.type === 'cancel_update') return ipcRenderer.invoke('crm:cancel-update');
       if (input.type === 'test_alarm') return ipcRenderer.invoke('crm:test-alarm');
       if (input.type === 'push_enable' || input.type === 'push_disable') {
         const result = await ipcRenderer.invoke('crm:alerts', input.type === 'push_enable');

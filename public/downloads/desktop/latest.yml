@@ -1,12 +1,12 @@
-version: 1.4.0
+version: 1.4.1
 files:
   - url: >-
-      https://github.com/spectrapackmachines-cloud/Spectrapack-Machines/releases/download/desktop-1.4.0/Spectra-CRM-Desktop-1.4.0-x64-Setup.exe
+      https://github.com/spectrapackmachines-cloud/Spectrapack-Machines/releases/download/desktop-1.4.1/Spectra-CRM-Desktop-1.4.1-x64-Setup.exe
     sha512: >-
-      geETU4SP+7fzhnrObpdiEPD1VA6oN9xOOctNFMkVCRdo7B0eqtOpC7EJqHGvnU09FIJ2atdcJXPa30CjeCLGSA==
-    size: 122188595
+      j0b/kEao/WASBQS+rgKU8EqtJGpA8CoaO+VOo91ykiZDCjvvvv+9gfiELTCpBnqEsoz/USy0pxO7gTXev7BaBQ==
+    size: 122189001
 path: >-
-  https://github.com/spectrapackmachines-cloud/Spectrapack-Machines/releases/download/desktop-1.4.0/Spectra-CRM-Desktop-1.4.0-x64-Setup.exe
+  https://github.com/spectrapackmachines-cloud/Spectrapack-Machines/releases/download/desktop-1.4.1/Spectra-CRM-Desktop-1.4.1-x64-Setup.exe
 sha512: >-
-  geETU4SP+7fzhnrObpdiEPD1VA6oN9xOOctNFMkVCRdo7B0eqtOpC7EJqHGvnU09FIJ2atdcJXPa30CjeCLGSA==
-releaseDate: '2026-12-24T06:51:08.466Z'
+  j0b/kEao/WASBQS+rgKU8EqtJGpA8CoaO+VOo91ykiZDCjvvvv+9gfiELTCpBnqEsoz/USy0pxO7gTXev7BaBQ==
+releaseDate: '2026-12-24T09:07:03.807Z'

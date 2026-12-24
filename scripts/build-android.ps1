@@ -82,5 +82,5 @@ $taskPublic = Join-Path $taskProject 'public/downloads'
 New-Item -ItemType Directory -Force -Path $taskPublic | Out-Null
 Copy-Item -LiteralPath $taskApk -Destination (Join-Path $taskPublic $taskApkName) -Force
 Copy-Item -LiteralPath "$taskApk.sha256" -Destination (Join-Path $taskPublic "$taskApkName.sha256") -Force
-@{versionCode=$taskVersionCode;versionName=$taskVersion;url="https://spectrapackmachines.com/downloads/$taskApkName";sha256=$taskHash;notes='Hot, Warm and Cold calling categories; admin/developer-only Bogus lead recovery; refresh the latest CRM after an app update while retaining your login.'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskPublic 'android-release.json') -Encoding utf8
+@{versionCode=$taskVersionCode;versionName=$taskVersion;url="https://spectrapackmachines.com/downloads/$taskApkName";sha256=$taskHash;notes='Update now starts the verified download inside CRM; Android asks only for its required installation confirmation. Includes current lead categories and retains your login.'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskPublic 'android-release.json') -Encoding utf8
 Write-Output "Signed APK and update manifest ready: $taskApk"

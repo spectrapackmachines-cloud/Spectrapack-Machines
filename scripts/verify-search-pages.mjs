@@ -12,8 +12,8 @@ async function load(path) {
 const decode = text => text.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
 const { versionName: androidVersion } = await (await load('/downloads/android-release.json')).json();
 const { versionName: windowsVersion } = await (await load('/downloads/desktop-release.json')).json();
-assert.equal(androidVersion,'1.6.0');
-assert.equal(windowsVersion,'1.4.0');
+assert.equal(androidVersion,'1.6.1');
+assert.equal(windowsVersion,'1.4.1');
 const catalogue = await (await load('/api/products')).json();
 assert.ok(Array.isArray(catalogue) && catalogue.length>0);
 const referenceResponse = await load('/llms.txt');

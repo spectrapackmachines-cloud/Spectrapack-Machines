@@ -35,7 +35,7 @@ final class CrmMobileBridge implements ForegroundLocation.Listener {
         if (existing == null) prefs.edit().putString("deviceId", deviceId).apply();
     }
     private JSONObject snapshot() throws Exception {
-        return new JSONObject().put("deviceId", deviceId).put("version",activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName).put("platform","android").put("foreground", foreground).put("location", location.status()).put("notifications",CrmPush.enabled(activity));
+        return new JSONObject().put("deviceId", deviceId).put("version",activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName).put("platform","android").put("directUpdate",true).put("foreground", foreground).put("location", location.status()).put("notifications",CrmPush.enabled(activity));
     }
     void attach() {
         detach();
@@ -64,6 +64,7 @@ final class CrmMobileBridge implements ForegroundLocation.Listener {
         if ("push_disable".equals(type)) { CrmPush.disable(activity);answer(id,new JSONObject().put("enabled",false));return; }
         if ("push_bind".equals(type) && foreground) { CrmPush.bind(activity,input.getString("deviceKey"));answer(id,new JSONObject().put("enabled",true));state(location.status());return; }
         if ("check_update".equals(type) && foreground) { ((MainActivity)activity).checkUpdate();answer(id,new JSONObject().put("opened",true));return; }
+        if ("install_update".equals(type) && foreground) { ((MainActivity)activity).installUpdate();answer(id,new JSONObject().put("opened",true));return; }
         if ("push_enable".equals(type) && foreground) {
             pushRequest=id;pushConfig=input.getJSONObject("config");
             if(Build.VERSION.SDK_INT>=33 && activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},CrmPush.PERMISSION);
