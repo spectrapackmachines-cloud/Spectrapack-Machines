@@ -1,0 +1,135 @@
+{
+  "mode": "built-in imagegen",
+  "assets": 18,
+  "articles": 180,
+  "reuse": "Each topic illustration is used for ten relevant articles. No old catalog photo is used as a campaign hero or Google post image.",
+  "images": [
+    {
+      "file": "public/images/campaign/bottle-bundles.png",
+      "prompt": "Create one completely new professional Google Business Profile marketing image for Spectra Pack Machines. Use case: ads-marketing. Landscape composition approximately 4:3, crisp and polished. Elegant off-white background, deep forest-green header/footer accents, restrained pale mint technical linework, plenty of breathing space, premium Indian B2B industrial editorial design. Main visual is a newly created high-quality 3D editorial illustration of a stable grouped bundle of six clear blue-capped bottles in two rows on an infeed conveyor with neat side guides, with a simplified shrink-wrapping machine suggested in the background. This is an application illustration, not a claimed photograph of an actual model; keep the scene physically plausible, no people, no invented certifications or specifications. No use of old catalog screenshots or cropped catalog text. Large clean legible exact headline: \"Bottle Bundle Wrapping\". Smaller exact line: \"Sample trials • Film • Handling\". Brand exact text: \"SPECTRA PACK MACHINES\". Footer exact text: \"spectrapackmachines.com\". Small discreet exact label: \"Application illustration\". Clear hierarchy, machine/bottle illustration occupies most of the canvas. No phone numbers, no prices, no performance guarantees, no fake review badges, no decorative QR codes. Keep all lettering safely inside the image margins.",
+      "edit": "Removed the invented S symbol using the built-in image editor; retained the plain company-name wordmark. The edited final image alone is used.",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/carton-web-sealers.png",
+      "prompt": "Create one completely NEW professional marketing image for Spectra Pack Machines, landscape approximately 4:3. Premium Indian B2B industrial editorial design. Off-white background, deep forest green typography and restrained pale mint technical linework, generous breathing space, clean readable hierarchy. Main visual is a polished physically plausible 3D editorial application illustration, not a photograph of an actual model. No old catalog images or screenshots. Brand exact plain text only: \"SPECTRA PACK MACHINES\". Footer exact: \"spectrapackmachines.com\". Small exact label: \"Application illustration\". NO invented logos, monograms or icons standing in for the brand. No people, phone numbers, prices, performance guarantees, certifications, review badges or QR codes. Keep all lettering inside generous safe margins. Main scene: A corrugated carton travelling through a simplified web sealing and shrink wrapping line with neat clear shrink film, well-supported infeed conveyor and side guides. Large exact headline: \"Carton Shrink Wrapping\". Smaller exact line: \"Pack trials • Film sizing • Transfer\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/shrink-tunnels.png",
+      "prompt": "Create one completely NEW professional marketing image for Spectra Pack Machines, landscape approximately 4:3. Premium Indian B2B industrial editorial design. Off-white background, deep forest green typography and restrained pale mint technical linework, generous breathing space, clean readable hierarchy. Main visual is a polished physically plausible 3D editorial application illustration, not a photograph of an actual model. No old catalog images or screenshots. Brand exact plain text only: \"SPECTRA PACK MACHINES\". Footer exact: \"spectrapackmachines.com\". Small exact label: \"Application illustration\". NO invented logos, monograms or icons standing in for the brand. No people, phone numbers, prices, performance guarantees, certifications, review badges or QR codes. Keep all lettering inside generous safe margins. Main scene: A clear shrink-wrapped rectangular pack on a conveyor emerging from an industrial heat shrink tunnel with a safe visible orange curtain opening, subtle technical airflow arrows as design accents. Large exact headline: \"Shrink Tunnel Setup\". Smaller exact line: \"Film response • Airflow • Conveyor\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/l-sealers.png",
+      "prompt": "Create one completely NEW professional marketing image for Spectra Pack Machines, landscape approximately 4:3. Premium Indian B2B industrial editorial design. Off-white background, deep forest green typography and restrained pale mint technical linework, generous breathing space, clean readable hierarchy. Main visual is a polished physically plausible 3D editorial application illustration, not a photograph of an actual model. No old catalog images or screenshots. Brand exact plain text only: \"SPECTRA PACK MACHINES\". Footer exact: \"spectrapackmachines.com\". Small exact label: \"Application illustration\". NO invented logos, monograms or icons standing in for the brand. No people, phone numbers, prices, performance guarantees, certifications, review badges or QR codes. Keep all lettering inside generous safe margins. Main scene: An open L-shaped sealing frame with a small boxed product inside neatly placed transparent film on a worktable, and simplified compact shrink tunnel in background. Large exact headline: \"L-Sealer Applications\". Smaller exact line: \"Pack fit • Seal quality • Film\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/band-sealers.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A stainless horizontal continuous band sealer with one filled plain pouch at the sealing rail and two sealed stand-up pouches nearby, realistic conveyor support. Exact large headline \"Pouch Sealing Checks\". Exact smaller line \"Pouch material • Seal area • Trials\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/belt-conveyors.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A short green belt conveyor carrying neatly spaced corrugated cartons, visible adjustable legs, return rollers and supported transfer to another conveyor. Exact large headline \"Belt Conveyor Planning\". Exact smaller line \"Load • Transfer • Line layout\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/compact-sealers.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A compact tabletop impulse sealer with an open straight sealing arm, a clear pouch and neatly stacked sealed sample bags on a clean industrial bench. Exact large headline \"Compact Sealing Machines\". Exact smaller line \"Daily batches • Film • Seal trials\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/filling-lines.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A simplified stainless filling and capping line with identical clear bottles on a conveyor, credible filling nozzles and orderly bottle spacing. Exact large headline \"Filling Line Planning\". Exact smaller line \"Product trials • Changeover • Layout\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/industry-applications.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design: off-white background, deep forest green typography and pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact brand plain text only \"SPECTRA PACK MACHINES\". Exact footer \"spectrapackmachines.com\". Small label \"Application illustration\". NO invented logos, monograms, old catalog images, people, phone numbers, prices, specifications, guarantees, certifications, badges or QR codes. Main scene: Editorial arrangement of clear bottle bundle, sealed pouch, small boxed carton and flexible tube with simplified stainless packaging equipment behind. Exact large headline \"Packaging Application Trials\". Exact smaller line \"Product fit • Pack handling • Samples\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/installation.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design: off-white background, deep forest green typography and pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact brand plain text only \"SPECTRA PACK MACHINES\". Exact footer \"spectrapackmachines.com\". Small label \"Application illustration\". NO invented logos, monograms, old catalog images, people, phone numbers, prices, specifications, guarantees, certifications, badges or QR codes. Main scene: Simplified packaging machine and conveyor in a bright factory bay with sensible walking clearance, abstract floor plan lines and utility symbols. Exact large headline \"Installation Readiness\". Exact smaller line \"Site layout • Utilities • Access\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/machine-buying.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design: off-white background, deep forest green typography and pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact brand plain text only \"SPECTRA PACK MACHINES\". Exact footer \"spectrapackmachines.com\". Small label \"Application illustration\". NO invented logos, monograms, old catalog images, people, phone numbers, prices, specifications, guarantees, certifications, badges or QR codes. Main scene: Industrial planning desk with sample pouches, a bottle bundle, small carton, blank checklist board and simplified packaging machine in background. Exact large headline \"Packaging Machine Buying\". Exact smaller line \"Samples • Scope • Quotation checks\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/pallet-wrapping.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A simplified turntable pallet stretch wrapper with a stable pallet of corrugated cartons and transparent stretch film, upright mast and credible film carriage. Exact large headline \"Pallet Wrapping Trials\". Exact smaller line \"Load stability • Film • Handling\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/production-quality.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design: off-white background, deep forest green typography and pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact brand plain text only \"SPECTRA PACK MACHINES\". Exact footer \"spectrapackmachines.com\". Small label \"Application illustration\". NO invented logos, monograms, old catalog images, people, phone numbers, prices, specifications, guarantees, certifications, badges or QR codes. Main scene: Neat inspection bench with sealed pouches, shrink wrapped sample carton, caliper and simple check sheet with abstract marks, packaging line behind. Exact large headline \"Production Quality Checks\". Exact smaller line \"Seal samples • Records • Trials\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/roller-conveyors.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A stainless gravity roller conveyor with two corrugated cartons aligned along rollers, credible roller spacing and a safe end stop. Exact large headline \"Roller Conveyor Choices\". Exact smaller line \"Carton base • Load • Flow\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/slat-conveyors.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A curved slat-chain conveyor guiding clear bottles in a stable single-file line, realistic stainless guide rails and adjustable legs. Exact large headline \"Bottle Conveyor Layout\". Exact smaller line \"Guides • Accumulation • Transfer\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/tube-sealing.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A stainless tube sealing workstation with plain flexible cream tubes upright in holders, credible sealing head above and neatly closed tube samples. Exact large headline \"Tube Sealing Trials\". Exact smaller line \"Tube fit • Closure • Sample checks\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/vacuum-packaging.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: A stainless tabletop chamber vacuum packaging machine with transparent raised lid and a clear sealed sample pouch on the clean bench, no food safety claims. Exact large headline \"Vacuum Packaging Checks\". Exact smaller line \"Pouch choice • Product fit • Trials\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    },
+    {
+      "file": "public/images/campaign/vertical-sealing.png",
+      "prompt": "Create one completely NEW professional landscape 4:3 marketing image for Spectra Pack Machines. Premium B2B industrial editorial design, off-white background, deep forest green text, pale mint technical linework, generous safe margins. Polished physically plausible 3D application illustration, not a photograph of an actual model. Exact plain brand text \"SPECTRA PACK MACHINES\", exact footer \"spectrapackmachines.com\", small label \"Application illustration\". No invented logos or monograms, no old catalog images, no people, prices, phone numbers, specifications, guarantees, certifications, badges or QR codes. Main scene: An industrial vertical band sealer with height-adjustable conveyor supporting upright plain pouches, stainless structure and credible mechanical arrangement. Exact large headline \"Vertical Pouch Sealing\". Exact smaller line \"Product handling • Support • Seals\".",
+      "mode": "built-in imagegen",
+      "generatedDate": "2026-12-24",
+      "use": "Representative application illustration; not an actual machine-model photograph."
+    }
+  ]
+}

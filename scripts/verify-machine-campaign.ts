@@ -11,6 +11,8 @@ assert.equal(new Set(articles.map(article => article.title)).size, 180);
 const counts = new Map<string, number>();
 for (let index = 0; index < articles.length; index++) {
   const article = articles[index];
+  assert.ok(article.image.startsWith('/images/campaign/'), 'Campaign uses only the newly generated image set');
+  assert.ok(article.imageAlt.includes('application illustration'));
   assert.equal(article.sequence, index + 1);
   assert.match(article.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   assert.ok(article.slug.length < 120);

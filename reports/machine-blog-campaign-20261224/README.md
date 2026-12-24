@@ -13,7 +13,7 @@ The campaign contains 180 individually written application and buying articles (
 
 Publication uses the server clock on each public request. It does not depend on an open laptop, browser, ChatGPT task or a daily deployment. Before release, campaign articles return 404 and are omitted from blog listings, RSS and the sitemap. The sitemap and RSS are dynamic. CMS articles retain precedence if a published CMS record uses the same slug.
 
-The admin calendar provides all release times, private article previews, Facebook delivery status and a complete content/channel export. Existing CMS posts remain in the normal editor. Scheduled campaign content is maintained in the versioned Markdown library; editing those Markdown files requires regenerating the campaign and deploying the change.
+The admin calendar provides all release times, private article and image previews, Facebook delivery status, Google Business scheduling receipts and a complete content/channel export. Existing CMS posts remain in the normal editor. Scheduled campaign content is maintained in the versioned Markdown library; editing those Markdown files requires regenerating the campaign and deploying the change. All 180 articles use newly generated topic illustrations; [image prompts and Google scheduling notes](../google-business-campaign-20261224/README.md) document the assets and queue verification.
 
 ## Facebook automation
 
@@ -31,15 +31,15 @@ These exports are **copy prepared for 180 articles**, not confirmation of submis
 
 | Channel | Prepared material | Remaining dependency |
 |---|---|---|
-| Google Business Profile | Short update and Learn More link for every article | Business Profile publishing authorization and confirmed location; existing Google Ads authorization has only the `adwords` scope. |
-| Pinterest | Titles, descriptions, owned product-image URLs and tracked article links | Authorized account/board and production-capable publishing access. |
+| Google Business Profile | Short update, new generated image and Learn More link for every article | Native scheduling is performed in the authorized business Chrome session; actual queued/review-pending counts appear in the admin calendar. |
+| Pinterest | Titles, descriptions, newly generated image URLs and tracked article links | Authorized account/board and production-capable publishing access. |
 | Medium | 180 Markdown import files, original canonical URLs and article copy | Supported account import/publishing workflow; the official API is unsupported. |
 | LinkedIn | Article-specific introductory posts and tracked links | Posting access to the intended owned profile/page. |
 | Blogger | Article copy and original-source reference | Publishing access to the intended owned blog. |
 
 Google's post API requires Business Profile scopes; Ads access does not supply them: [official create-post documentation](https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts/create). Pinterest trial-created Pins are private sandbox entities, so a sandbox receipt would not demonstrate audience promotion: [Pinterest access tiers](https://developers.pinterest.com/docs/key-concepts/access-tiers/). Medium marks its API unsupported and does not accept new OAuth integrations: [Medium API documentation](https://github.com/Medium/medium-api-docs).
 
-An open Chrome window is not a connected browser-control session. Browser control was unavailable in the active environment; no existing browser cookies or passwords were extracted. No new third-party accounts or paid subscriptions were created.
+The Google Business native scheduler is now accessible through the user's authorized Chrome session. Google Ads OAuth alone still does not supply Business Profile API access. No browser cookies or passwords were extracted, and no paid scheduling subscription was added.
 
 ## Files and maintenance
 

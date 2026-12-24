@@ -9,6 +9,7 @@ const root = process.cwd();
 const directory = path.join(root, 'content/machine-campaign');
 const sources = fs.readdirSync(directory).filter(file => file.endsWith('.md')).sort();
 const bySource = sources.map(file => fs.readFileSync(path.join(directory, file), 'utf8')
+  .replace(/\r\n?/g, '\n')
   .split(/^# /m).slice(1).map(section => {
     const [title, productLine, ...lines] = section.trim().split('\n');
     const productSlug = productLine.replace(/^Product: /, '').trim();
@@ -22,9 +23,28 @@ const bySource = sources.map(file => fs.readFileSync(path.join(directory, file),
     return { title: title.trim(), slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), excerpt, body, productSlug, image: product.image, imageAlt: product.imageAlt || product.title };
   }));
 const groups = bySource.flatMap(articles => articles.length === 20 ? [articles.slice(0, 10), articles.slice(10)] : [articles]);
+// Fresh campaign illustrations replace catalog photos in every scheduled article
+// and the social previews derived from that article.
+const campaignImages = [
+  ['bottle-bundles', 'Bottle bundle wrapping'], ['carton-web-sealers', 'Carton shrink wrapping'],
+  ['shrink-tunnels', 'Shrink tunnel setup'], ['l-sealers', 'L-sealer applications'],
+  ['band-sealers', 'Pouch sealing checks'], ['vertical-sealing', 'Vertical pouch sealing'],
+  ['compact-sealers', 'Compact sealing machines'], ['tube-sealing', 'Tube sealing trials'],
+  ['vacuum-packaging', 'Vacuum packaging checks'], ['filling-lines', 'Filling line planning'],
+  ['belt-conveyors', 'Belt conveyor planning'], ['slat-conveyors', 'Bottle conveyor layout'],
+  ['roller-conveyors', 'Roller conveyor choices'], ['pallet-wrapping', 'Pallet wrapping trials'],
+  ['machine-buying', 'Packaging machine buying'], ['installation', 'Installation readiness'],
+  ['production-quality', 'Production quality checks'], ['industry-applications', 'Packaging application trials'],
+];
+const illustratedGroups = groups.map((articles, group) => {
+  const [file, subject] = campaignImages[group];
+  const image = `/images/campaign/${file}.png`;
+  if (!fs.existsSync(path.join(root, 'public', image))) throw new Error(`Missing new campaign illustration: ${image}`);
+  return articles.map(article => ({ ...article, image, imageAlt: `${subject} — newly generated application illustration by Spectra Pack Machines; representative equipment, not an actual model photograph.` }));
+});
 // Alternate specific machine applications with purchasing/production topics.
 const rotation = [0, 14, 1, 15, 2, 16, 3, 17, 4, 13, 5, 12, 6, 11, 7, 10, 8, 9];
-const articles = Array.from({ length: 10 }, (_, round) => rotation.map(group => groups[group]?.[round])).flat();
+const articles = Array.from({ length: 10 }, (_, round) => rotation.map(group => illustratedGroups[group]?.[round])).flat();
 if (groups.length !== 18 || articles.some(article => !article)) throw new Error('Unexpected editorial rotation');
 if (articles.length !== 180) throw new Error(`Expected 180 articles, found ${articles.length}`);
 if (new Set(articles.map(article => article.slug)).size !== 180) throw new Error('Duplicate campaign slug');
