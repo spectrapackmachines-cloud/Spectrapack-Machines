@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Download,
   Flame,
+  FileText,
   Plus,
   RefreshCw,
   Search,
@@ -49,30 +50,24 @@ import {
 import styles from './page.module.css';
 import CrmCommunications from './CrmCommunications';
 import CrmImport from './CrmImport';
+import LeadListPagination, { LEAD_LIST_PAGE_SIZE } from './LeadListPagination';
+import { loadCompleteCrmWorkspace } from '@/lib/crm-workspace-loader';
+import { isNewIncomingLead, isStaffFedLead } from '@/lib/crm-lead-origin';
+import DeleteLead from '@/components/admin/DeleteLead';
+import LeadOverview, { LeadDateFilters } from '@/components/admin/LeadOverview';
+import ShareLead from '@/components/admin/ShareLead';
+import EmployeeProgress from '@/components/admin/EmployeeProgress';
+import QuotationSent from '@/components/admin/QuotationSent';
+import LeadTemperature, { LeadTemperatureBoard, LeadTemperatureFilters } from '@/components/admin/LeadTemperature';
+import { leadTemperatureLabel, leadTemperatureRank, matchesLeadTemperature, type LeadTemperatureFilter } from '@/lib/lead-temperature';
+import { hasQuotation } from '@/lib/crm-followups';
+import overviewStyles from '@/components/admin/LeadOverview.module.css';
+import { crmSource, crmSourceLabel, crmMatchesDate, crmArrival, crmArrivalLabel, crmInterest, crmRequirement, CRM_PERIODS, CRM_SOURCE_LABELS, type CrmDateFilter } from '@/lib/crm-presentation';
 
-type LeadView = 'all' | 'mine' | 'unassigned' | 'unread' | 'due-today' | 'overdue' | 'no-follow-up';
+type LeadView = 'all' | 'mine' | 'unassigned' | 'unread' | 'due-today' | 'overdue' | 'no-follow-up' | 'incoming' | 'staff-fed' | 'quotations' | 'quotation-follow-ups';
 const EMPTY_LEADS: CrmLead[] = [];
 
-const CHANNEL_LABELS: Record<string, string> = {
-  'google-ads': 'Google Ads',
-  'google-ads-lead-form': 'Google Ads lead form',
-  'google-organic': 'Google Search',
-  'microsoft-ads': 'Microsoft Ads',
-  'meta-ads': 'Meta Ads',
-  'meta-lead-ad': 'Meta lead form',
-  'meta-click-to-whatsapp': 'Meta Click-to-WhatsApp',
-  'whatsapp-inbound': 'WhatsApp inbound',
-  'ai-referral': 'AI Search / ChatGPT',
-  'organic-search': 'Organic search',
-  'paid-search': 'Paid search',
-  referral: 'Referral website',
-  direct: 'Direct / unattributed',
-  campaign: 'Campaign',
-};
-
-const channelLabel = (lead: CrmLead) => lead.origin === 'manual'
-  ? 'Staff enquiry'
-  : CHANNEL_LABELS[lead.attribution?.channel] || CHANNEL_LABELS[lead.source] || 'Unattributed';
+const channelLabel = crmSourceLabel;
 
 const contactActivityTypes = new Set(['call', 'whatsapp', 'email', 'meeting', 'site_visit']);
 
@@ -178,7 +173,7 @@ const dateKey = (date: Date) =>
   ).padStart(2, '0')}`;
 
 const isClosedLead = (lead: CrmLead) =>
-  lead.status === 'won' || lead.status === 'lost' || lead.status === 'spam';
+  lead.temperature === 'bogus' || lead.status === 'won' || lead.status === 'lost' || lead.status === 'spam';
 
 const isOverdue = (lead: CrmLead) =>
   Boolean(
@@ -272,8 +267,11 @@ export default function SalesCrmPage() {
   const [priorityFilter, setPriorityFilter] = useState<'all' | CrmPriority>('all');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
-  const [sort, setSort] = useState('newest');
-  const [displayMode, setDisplayMode] = useState<'list' | 'pipeline'>('list');
+  const [dateFilter, setDateFilter] = useState<CrmDateFilter>({period:'all',from:'',to:''});
+  const [interestFilter, setInterestFilter] = useState('all');
+  const [temperatureFilter, setTemperatureFilter] = useState<LeadTemperatureFilter>('all');
+  const [sort, setSort] = useState('temperature');
+  const [displayMode, setDisplayMode] = useState<'list' | 'pipeline' | 'categories'>('list');
   const initialQueryApplied = useRef(false);
   const [selectedLeadId, setSelectedLeadId] = useState('');
   const [leadDraft, setLeadDraft] = useState<LeadDraft | null>(null);
@@ -295,10 +293,10 @@ export default function SalesCrmPage() {
   const [addingEmployee, setAddingEmployee] = useState(false);
   const [updatingMember, setUpdatingMember] = useState('');
   const [updatingStageLead, setUpdatingStageLead] = useState('');
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [listPage, setListPage] = useState(1);
+  const [loadProgress, setLoadProgress] = useState({ loaded: 0, total: 0 });
   const selectedLeadRef = useRef('');
   const activityRequestRef = useRef(0);
-  const loadedLeadCountRef = useRef(0);
   const workspaceRequestRef = useRef(false);
   const workspaceMutationRef = useRef(0);
   const communicationRequestIds = useRef(new Map<string, string>());
@@ -311,18 +309,11 @@ export default function SalesCrmPage() {
     else setLoading(true);
 
     try {
-      let data = await requestJson<CrmWorkspace>('/api/crm');
-      // Refresh every visible page so reassigned or deleted records do not survive in a stale local page.
-      const targetCount = silent ? loadedLeadCountRef.current : 0;
-      const refreshed = new Map(data.leads.map((lead) => [lead.id, lead]));
-      while (data.hasMoreLeads && data.nextOffset !== null && refreshed.size < targetCount) {
-        const previousOffset = data.nextOffset;
-        const page = await requestJson<CrmWorkspace>(`/api/crm?offset=${previousOffset}`);
-        page.leads.forEach((lead) => refreshed.set(lead.id, lead));
-        data = { ...data, totalLeadCount: page.totalLeadCount, nextOffset: page.nextOffset, hasMoreLeads: page.hasMoreLeads };
-        if (!page.leads.length || page.nextOffset === previousOffset) break;
-      }
-      if (mutationVersion === workspaceMutationRef.current) setWorkspace({ ...data, leads: Array.from(refreshed.values()) });
+      const data = await loadCompleteCrmWorkspace(
+        offset => requestJson<CrmWorkspace>(offset ? `/api/crm?offset=${offset}` : '/api/crm'),
+        (loaded, total) => { if (!silent) setLoadProgress({ loaded, total }); },
+      );
+      if (mutationVersion === workspaceMutationRef.current) setWorkspace(data);
       setError('');
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not load the CRM.');
@@ -349,7 +340,6 @@ export default function SalesCrmPage() {
   }, [loadWorkspace]);
 
   useEffect(() => { selectedLeadRef.current = selectedLeadId; }, [selectedLeadId]);
-  useEffect(() => { loadedLeadCountRef.current = workspace?.leads.length || 0; }, [workspace]);
 
   useEffect(() => {
     if (!selectedLeadId && !addOpen && !teamOpen) return;
@@ -409,7 +399,7 @@ export default function SalesCrmPage() {
     }
   }, [selectedLead, selectedLeadId, workspace]);
 
-  const openLead = async (lead: CrmLead) => {
+  const openLead = useCallback(async (lead: CrmLead) => {
     const requestVersion = ++activityRequestRef.current;
     selectedLeadRef.current = lead.id;
     setSelectedLeadId(lead.id);
@@ -430,30 +420,26 @@ export default function SalesCrmPage() {
     } finally {
       if (activityRequestRef.current === requestVersion) setActivitiesLoading(false);
     }
-  };
+  }, []);
 
-  const loadMoreLeads = async () => {
-    if (!workspace?.hasMoreLeads || workspace.nextOffset == null || loadingMore || workspaceRequestRef.current) return;
-    workspaceRequestRef.current = true;
-    const mutationVersion = workspaceMutationRef.current;
-    setLoadingMore(true);
-    try {
-      const data = await requestJson<CrmWorkspace>(`/api/crm?offset=${workspace.nextOffset}`);
-      if (mutationVersion !== workspaceMutationRef.current) return;
-      setWorkspace((current) => {
-        if (!current) return data;
-        const merged = new Map(current.leads.map((lead) => [lead.id, lead]));
-        data.leads.forEach((lead) => merged.set(lead.id, lead));
-        return { ...current, leads: Array.from(merged.values()), totalLeadCount: data.totalLeadCount, hasMoreLeads: data.hasMoreLeads, nextOffset: data.nextOffset };
-      });
-    } catch (requestError) {
-      toast.error(requestError instanceof Error ? requestError.message : 'Could not load more leads.');
-    } finally { workspaceRequestRef.current = false; setLoadingMore(false); }
-  };
+  useEffect(()=>{
+    if(!workspace) return;
+    const params=new URLSearchParams(window.location.search),id=params.get('lead');
+    if(!id) return;
+    const lead=workspace.leads.find(item=>item.id===id);
+    params.delete('lead');
+    window.history.replaceState({},'',window.location.pathname+(params.size?'?'+params.toString():''));
+    if(lead) void openLead(lead);
+  },[workspace,openLead]);
 
   const filteredLeads = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     return leads.filter((lead) => {
+      if (!matchesLeadTemperature(lead, temperatureFilter)) return false;
+      if (view === 'quotations' && !hasQuotation(lead)) return false;
+      if(view==='quotation-follow-ups'&&(!hasQuotation(lead)||isClosedLead(lead)||lead.nextFollowUpAt&&!isOverdue(lead)))return false;
+      if (view === 'incoming' && isStaffFedLead(lead)) return false;
+      if (view === 'staff-fed' && !isStaffFedLead(lead)) return false;
       if (view === 'mine' && lead.assignedTo !== viewer?.userId && lead.createdBy !== viewer?.userId) return false;
       if (view === 'unassigned' && lead.assignedTo) return false;
       if (view === 'unread' && lead.read) return false;
@@ -463,21 +449,29 @@ export default function SalesCrmPage() {
       if (stageFilter !== 'all' && lead.status !== stageFilter) return false;
       if (priorityFilter !== 'all' && lead.priority !== priorityFilter) return false;
       if (assigneeFilter !== 'all' && lead.assignedTo !== assigneeFilter) return false;
-      if (channelFilter !== 'all' && (lead.origin === 'manual' ? 'manual' : lead.attribution?.channel || 'direct') !== channelFilter) return false;
+      if (channelFilter !== 'all' && crmSource(lead) !== channelFilter) return false;
+      if (!crmMatchesDate(lead,dateFilter)) return false;
+      if (interestFilter !== 'all' && (crmInterest(lead) || 'unspecified') !== interestFilter) return false;
       if (!normalizedSearch) return true;
-      return [lead.name, lead.company, lead.email, lead.phone, lead.machineInterest, lead.source, lead.assigneeName, channelLabel(lead), lead.attribution?.utmCampaign || '', lead.attribution?.utmTerm || '']
+      return [lead.name, lead.company, lead.email, lead.phone, crmRequirement(lead), lead.message, lead.source, lead.assigneeName, channelLabel(lead), lead.attribution?.utmCampaign || '', lead.attribution?.utmTerm || '']
         .some((value) => value.toLowerCase().includes(normalizedSearch));
     }).sort((left, right) => {
+      if (sort === 'temperature') return leadTemperatureRank(left.temperature) - leadTemperatureRank(right.temperature) || Date.parse(crmArrival(right)) - Date.parse(crmArrival(left));
       if (sort === 'follow-up') return (left.nextFollowUpAt ? new Date(left.nextFollowUpAt).getTime() : Infinity) - (right.nextFollowUpAt ? new Date(right.nextFollowUpAt).getTime() : Infinity);
       if (sort === 'value') return (right.estimatedValue || 0) - (left.estimatedValue || 0);
       if (sort === 'priority') return CRM_PRIORITIES.indexOf(right.priority) - CRM_PRIORITIES.indexOf(left.priority);
-      return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime();
+      return Date.parse(crmArrival(right)) - Date.parse(crmArrival(left));
     });
-  }, [assigneeFilter, channelFilter, leads, priorityFilter, search, sort, stageFilter, view, viewer?.userId]);
+  }, [assigneeFilter, channelFilter, dateFilter, interestFilter, leads, priorityFilter, search, sort, stageFilter, temperatureFilter, view, viewer?.userId]);
+
+  useEffect(() => { setListPage(1); }, [assigneeFilter, channelFilter, dateFilter, interestFilter, priorityFilter, search, sort, stageFilter, temperatureFilter, view]);
+  const currentListPage = Math.min(listPage, Math.max(1, Math.ceil(filteredLeads.length / LEAD_LIST_PAGE_SIZE)));
+  const visibleLeads = filteredLeads.slice((currentListPage - 1) * LEAD_LIST_PAGE_SIZE, currentListPage * LEAD_LIST_PAGE_SIZE);
 
   const openLeads = leads.filter((lead) => !isClosedLead(lead));
   const stats = {
-    new: leads.filter((lead) => lead.status === 'new').length,
+    new: leads.filter(isNewIncomingLead).length,
+    staffFed: leads.filter(isStaffFedLead).length,
     dueToday: leads.filter(isDueToday).length,
     overdue: leads.filter(isOverdue).length,
     won: leads.filter((lead) => lead.status === 'won').length,
@@ -486,12 +480,24 @@ export default function SalesCrmPage() {
     pipeline: openLeads.reduce((sum, lead) => sum + (lead.estimatedValue || 0), 0),
   };
 
-  const updateLeadLocally = (lead: CrmLead) => {
+  const showLeadOrigin = (group: 'incoming' | 'staff-fed') => {
+    setTemperatureFilter('all');
+    setView(group); setStageFilter(group === 'incoming' ? 'new' : 'all');
+    setSearch(''); setDateFilter({ period: 'all', from: '', to: '' });
+    setChannelFilter('all'); setInterestFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all');
+  };
+
+  const updateLeadLocally = (lead: CrmLead, resetDraft = true) => {
     workspaceMutationRef.current += 1;
+    if (lead.temperature === 'bogus' && !viewer?.canViewAllLeads) {
+      setWorkspace(current => current ? { ...current, leads: current.leads.filter(item => item.id !== lead.id), recentActivities: current.recentActivities.filter(item => item.leadId !== lead.id), totalLeadCount: Math.max(0, current.totalLeadCount - 1) } : current);
+      if (selectedLeadRef.current === lead.id) { selectedLeadRef.current = ''; setSelectedLeadId(''); setLeadDraft(null); setLeadActivities([]); }
+      return;
+    }
     setWorkspace((current) => current
       ? { ...current, leads: current.leads.map((item) => (item.id === lead.id ? lead : item)) }
       : current);
-    if (selectedLeadRef.current === lead.id) setLeadDraft(toLeadDraft(lead));
+    if (resetDraft && selectedLeadRef.current === lead.id) setLeadDraft(toLeadDraft(lead));
   };
 
   const assignmentSaved = (lead: CrmLead) => {
@@ -594,10 +600,16 @@ export default function SalesCrmPage() {
   useEffect(() => {
     if (!viewer?.userId || initialQueryApplied.current) return;
     const params = new URLSearchParams(window.location.search);
+    const period = params.get('period');
+    if (period && period in CRM_PERIODS) setDateFilter({period:period as CrmDateFilter['period'],from:params.get('from') || '',to:params.get('to') || ''});
+    if (params.get('source') && params.get('source')! in CRM_SOURCE_LABELS) setChannelFilter(params.get('source')!);
+    if (['Very interested','Interested','Exploring','unspecified'].includes(params.get('interest') || '')) setInterestFilter(params.get('interest')!);
     const requestedView = params.get('view');
-    const allowedViews: LeadView[] = ['all', 'mine', 'unassigned', 'unread', 'due-today', 'overdue', 'no-follow-up'];
+    if(params.get('q'))setSearch(params.get('q')!);
+    if(ownerAccess&&params.get('assignee'))setAssigneeFilter(params.get('assignee')!);
+    const allowedViews: LeadView[] = ['all', 'mine', 'unassigned', 'unread', 'due-today', 'overdue', 'no-follow-up', 'incoming', 'staff-fed','quotations','quotation-follow-ups'];
     if (requestedView && allowedViews.includes(requestedView as LeadView)) {
-      if (ownerAccess || requestedView === 'mine' || requestedView === 'unread' || requestedView === 'due-today' || requestedView === 'overdue' || requestedView === 'no-follow-up') {
+      if (ownerAccess || requestedView === 'quotation-follow-ups' || requestedView === 'quotations' || requestedView === 'mine' || requestedView === 'unread' || requestedView === 'due-today' || requestedView === 'overdue' || requestedView === 'no-follow-up') {
         setView(requestedView as LeadView);
       }
     }
@@ -607,6 +619,18 @@ export default function SalesCrmPage() {
     }
     initialQueryApplied.current = true;
   }, [ownerAccess, viewer?.userId, openManualLead]);
+
+  useEffect(()=>{
+    if(!viewer?.userId || !initialQueryApplied.current)return;
+    const params=new URLSearchParams(window.location.search);
+    for(const key of ['period','from','to','source','interest','q'])params.delete(key);
+    if(dateFilter.period!=='all')params.set('period',dateFilter.period);
+    if(dateFilter.period==='custom'){if(dateFilter.from)params.set('from',dateFilter.from);if(dateFilter.to)params.set('to',dateFilter.to);}
+    if(channelFilter!=='all')params.set('source',channelFilter);
+    if(interestFilter!=='all')params.set('interest',interestFilter);
+    if(search)params.set('q',search);
+    window.history.replaceState({},'',window.location.pathname+(params.size?'?'+params.toString():''));
+  },[dateFilter,channelFilter,interestFilter,search,viewer?.userId]);
 
   const addEmployee = async (event: FormEvent) => {
     event.preventDefault();
@@ -651,14 +675,14 @@ export default function SalesCrmPage() {
 
   const exportCSV = () => {
     if (!ownerAccess) return;
-    const headers = ['Name', 'Phone', 'Email', 'Company', 'Machine', 'Form Source', 'Origin', 'Marketing Channel', 'Campaign', 'UTM Source', 'UTM Medium', 'Keyword / Term', 'Landing Page', 'Stage', 'Priority', 'Assigned To', 'Next Follow-up', 'Last Activity', 'Estimated Value', 'Added By', 'Created', 'Requirement'];
+    const headers = ['Name', 'Phone', 'Email', 'Company', 'Machine', 'Form Source', 'Origin', 'Marketing Channel', 'Campaign', 'UTM Source', 'UTM Medium', 'Keyword / Term', 'Landing Page', 'Stage', 'Category', 'Priority', 'Assigned To', 'Next Follow-up', 'Last Activity', 'Estimated Value', 'Added By', 'Received (IST)', 'Customer interest', 'Requirement'];
     const rows = filteredLeads.map((lead) => [
       lead.name, lead.phone, lead.email, lead.company, lead.machineInterest,
       sourceLabel(lead.source), lead.origin, channelLabel(lead), lead.attribution?.utmCampaign || '', lead.attribution?.utmSource || '', lead.attribution?.utmMedium || '', lead.attribution?.utmTerm || '', lead.attribution?.landingPath || '', LEAD_STATUS_LABELS[lead.status],
-      CRM_PRIORITY_LABELS[lead.priority], lead.assigneeName,
+      leadTemperatureLabel(lead.temperature), CRM_PRIORITY_LABELS[lead.priority], lead.assigneeName,
       lead.nextFollowUpAt ? formatDateTime(lead.nextFollowUpAt) : '',
       lead.lastActivityAt ? formatDateTime(lead.lastActivityAt) : '',
-      lead.estimatedValue ?? '', lead.creatorName, formatDateTime(lead.createdAt), lead.message,
+      lead.estimatedValue ?? '', lead.creatorName, crmArrivalLabel(lead), crmInterest(lead), lead.message,
     ]);
     const csv = [headers, ...rows].map((row) => row.map(escapeCSVCell).join(',')).join('\r\n');
     const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
@@ -676,7 +700,7 @@ export default function SalesCrmPage() {
   const activeStaffCount = staffMembers.filter((member) => member.active).length;
 
   if (loading && !workspace) {
-    return <div className={styles.loadingState}><RefreshCw className={styles.spin} /> Loading Sales CRM…</div>;
+    return <div className={styles.loadingState} role="status"><RefreshCw className={styles.spin} /> Loading all CRM leads{loadProgress.total ? ` (${loadProgress.loaded} of ${loadProgress.total})` : ''}…</div>;
   }
 
   if (error && !workspace) {
@@ -702,16 +726,19 @@ export default function SalesCrmPage() {
           {ownerAccess && <button className="btn btn-outline btn-sm" onClick={exportCSV} disabled={!filteredLeads.length}><Download size={16} /> Export view</button>}
           {ownerAccess && <button className="btn btn-outline btn-sm" onClick={() => setTeamOpen(true)}><Users size={16} /> Team ({activeStaffCount}/10)</button>}
           <button className="btn btn-primary btn-sm" onClick={openManualLead}><Plus size={16} /> Add Lead</button>
-          <CrmImport onImported={() => void loadWorkspace(true)} />
+          {workspace && <CrmImport viewer={workspace.viewer} team={workspace.team} onImported={() => void loadWorkspace(true)} />}
         </div>
       </div>
 
       {error && <div className={styles.inlineWarning}><AlertTriangle size={16} /> {error}</div>}
 
-      {workspace?.hasMoreLeads && <div className={styles.inlineWarning}><AlertTriangle size={16} /> Showing {leads.length} of {workspace.totalLeadCount} leads. Counts, filters and export apply to loaded leads; load more below to include older records.</div>}
+      <LeadOverview refreshKey={workspace?.totalLeadCount} onSelect={(period,source='all',interest='all')=>{setTemperatureFilter('all');setDateFilter({period,from:'',to:''});setChannelFilter(source === 'staff-fed' ? 'all' : source);setInterestFilter(interest);setView(source === 'staff-fed' ? 'staff-fed' : 'all');setStageFilter('all');setPriorityFilter('all');setAssigneeFilter('all');setSearch('');}}/>
 
+      {workspace && <EmployeeProgress refreshKey={workspace} onOpen={id=>{const lead=leads.find(item=>item.id===id);if(lead)void openLead(lead);}}/>}
       <div className={styles.kpiGrid}>
-        <button className={styles.kpiCard} onClick={() => { setView('all'); setStageFilter('new'); }}><span className={`${styles.kpiIcon} ${styles.blue}`}><Workflow size={20} /></span><span><strong>{stats.new}</strong><small>New leads</small></span></button>
+        <button className={styles.kpiCard} onClick={()=>{setTemperatureFilter('all');setView('quotations');setStageFilter('all');setSearch('');setDateFilter({period:'all',from:'',to:''});setChannelFilter('all');setInterestFilter('all');setAssigneeFilter('all');setPriorityFilter('all');}}><span className={`${styles.kpiIcon} ${styles.blue}`}><FileText size={20}/></span><span><strong>{leads.filter(hasQuotation).length}</strong><small>Quotations sent</small></span></button>
+        <button className={styles.kpiCard} onClick={() => showLeadOrigin('incoming')}><span className={`${styles.kpiIcon} ${styles.blue}`}><Workflow size={20} /></span><span><strong>{stats.new}</strong><small>New leads</small></span></button>
+        <button className={styles.kpiCard} onClick={() => showLeadOrigin('staff-fed')}><span className={`${styles.kpiIcon} ${styles.blue}`}><UserPlus size={20} /></span><span><strong>{stats.staffFed}</strong><small>Staff feed leads</small></span></button>
         <button className={styles.kpiCard} onClick={() => { setView('due-today'); setStageFilter('all'); }}><span className={`${styles.kpiIcon} ${styles.amber}`}><CalendarClock size={20} /></span><span><strong>{stats.dueToday}</strong><small>Due today</small></span></button>
         <button className={styles.kpiCard} onClick={() => { setView('overdue'); setStageFilter('all'); }}><span className={`${styles.kpiIcon} ${styles.red}`}><Flame size={20} /></span><span><strong>{stats.overdue}</strong><small>Overdue</small></span></button>
         <button className={styles.kpiCard} onClick={() => { setView('all'); setStageFilter('won'); }}><span className={`${styles.kpiIcon} ${styles.green}`}><CheckCircle2 size={20} /></span><span><strong>{stats.won}</strong><small>Won leads</small></span></button>
@@ -750,27 +777,33 @@ export default function SalesCrmPage() {
           <div className={styles.viewSwitch} role="group" aria-label="Lead layout">
             <button type="button" aria-pressed={displayMode === 'list'} className={displayMode === 'list' ? styles.viewActive : ''} onClick={() => setDisplayMode('list')}><List size={16} /> List</button>
             <button type="button" aria-pressed={displayMode === 'pipeline'} className={displayMode === 'pipeline' ? styles.viewActive : ''} onClick={() => setDisplayMode('pipeline')}><Columns3 size={16} /> Pipeline</button>
+            <button type="button" aria-pressed={displayMode === 'categories'} className={displayMode === 'categories' ? styles.viewActive : ''} onClick={() => setDisplayMode('categories')}><Flame size={16} /> Call categories</button>
           </div>
           <div className={styles.filters}>
-            <select value={view} onChange={(event) => setView(event.target.value as LeadView)} aria-label="Lead view">{ownerAccess && <option value="all">All leads</option>}<option value="mine">My leads</option>{ownerAccess && <option value="unassigned">Unassigned</option>}<option value="unread">Unread leads</option><option value="due-today">Due today</option><option value="overdue">Overdue</option><option value="no-follow-up">No follow-up date</option></select>
+            <select value={view} onChange={(event) => setView(event.target.value as LeadView)} aria-label="Lead view">{ownerAccess && <option value="all">All leads</option>}<option value="mine">My leads</option><option value="quotations">Quotations sent</option><option value="quotation-follow-ups">Quotation follow-ups</option><option value="incoming">Incoming enquiries</option><option value="staff-fed">Staff feed leads</option>{ownerAccess && <option value="unassigned">Unassigned</option>}<option value="unread">Unread leads</option><option value="due-today">Due today</option><option value="overdue">Overdue</option><option value="no-follow-up">No follow-up date</option></select>
             <select value={stageFilter} onChange={(event) => setStageFilter(event.target.value as 'all' | LeadStatus)} aria-label="Stage filter"><option value="all">All stages</option>{LEAD_STATUSES.map((status) => <option key={status} value={status}>{LEAD_STATUS_LABELS[status]}</option>)}</select>
             <details className={styles.advancedFilters}>
               <summary>More filters</summary>
               <div className={styles.advancedFilterControls}>
                 <select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value as 'all' | CrmPriority)} aria-label="Priority filter"><option value="all">All priorities</option>{CRM_PRIORITIES.map((priority) => <option key={priority} value={priority}>{CRM_PRIORITY_LABELS[priority]}</option>)}</select>
                 {ownerAccess && <select value={assigneeFilter} onChange={(event) => setAssigneeFilter(event.target.value)} aria-label="Assignee filter"><option value="all">All team members</option>{activeTeam.map((member) => <option key={member.userId} value={member.userId}>{member.displayName}</option>)}</select>}
-                <select value={channelFilter} onChange={(event) => setChannelFilter(event.target.value)} aria-label="Marketing channel filter"><option value="all">All channels</option>{Object.entries(CHANNEL_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}<option value="manual">Staff enquiry</option></select>
-                <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort leads"><option value="newest">Newest first</option><option value="follow-up">Follow-up soonest</option><option value="priority">Highest priority</option><option value="value">Highest value</option></select>
+                <select value={channelFilter} onChange={(event) => setChannelFilter(event.target.value)} aria-label="Marketing channel filter"><option value="all">All channels</option>{Object.entries(CRM_SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort leads"><option value="temperature">Call order: Hot, Warm, Cold</option><option value="newest">Newest first</option><option value="follow-up">Follow-up soonest</option><option value="priority">Highest priority</option><option value="value">Highest value</option></select>
               </div>
             </details>
-            {(search || view !== (ownerAccess ? 'all' : 'mine') || stageFilter !== 'all' || priorityFilter !== 'all' || assigneeFilter !== 'all' || channelFilter !== 'all') && <button className={styles.clearFilters} onClick={() => { setSearch(''); setView(ownerAccess ? 'all' : 'mine'); setStageFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all'); setChannelFilter('all'); }}>Clear</button>}
+            {(temperatureFilter !== 'all' || search || view !== (ownerAccess ? 'all' : 'mine') || stageFilter !== 'all' || priorityFilter !== 'all' || assigneeFilter !== 'all' || channelFilter !== 'all' || dateFilter.period !== 'all' || interestFilter !== 'all') && <button className={styles.clearFilters} onClick={() => { setTemperatureFilter('all'); setSearch(''); setView(ownerAccess ? 'all' : 'mine'); setStageFilter('all'); setPriorityFilter('all'); setAssigneeFilter('all'); setChannelFilter('all'); setDateFilter({period:'all',from:'',to:''});setInterestFilter('all'); }}>Clear</button>}
           </div>
         </div>
 
-        <div className={styles.listHeading}><span>{filteredLeads.length} of {leads.length} leads</span><small>Auto-refreshes every 30 seconds</small></div>
+        <LeadDateFilters value={dateFilter} onChange={setDateFilter} source={channelFilter} onSourceChange={setChannelFilter} interest={interestFilter} onInterestChange={setInterestFilter}/>
+        <LeadTemperatureFilters leads={leads} value={temperatureFilter} onChange={setTemperatureFilter} canViewBogus={viewer?.canViewAllLeads === true}/>
+        <div className={styles.listHeading}><span>{filteredLeads.length} of {leads.length} leads</span><small>Auto-refreshes every 30 seconds · Arrival dates in IST</small></div>
+        {displayMode === 'list' && <LeadListPagination page={currentListPage} total={filteredLeads.length} onChange={setListPage} />}
 
         {filteredLeads.length === 0 ? (
           <div className={styles.emptyState}><Users size={30} /><h2>No leads found</h2><p>Adjust the filters or add a staff enquiry to the CRM.</p><button className="btn btn-primary btn-sm" onClick={openManualLead}><Plus size={16} /> Add Lead</button></div>
+        ) : displayMode === 'categories' ? (
+          <LeadTemperatureBoard leads={filteredLeads} canViewBogus={viewer?.canViewAllLeads === true} onOpen={lead => void openLead(lead)} onUpdate={lead => updateLeadLocally(lead, false)}/>
         ) : displayMode === 'pipeline' ? (
           <div className={styles.pipelineBoard} aria-label="Sales pipeline">
             {LEAD_STATUSES.filter((status) => status !== 'spam').map((status) => {
@@ -788,6 +821,7 @@ export default function SalesCrmPage() {
                       <span className={styles.pipelineCardOwner}><span className={styles.miniAvatar}>{lead.assigneeName.slice(0, 1).toUpperCase()}</span>{lead.assigneeName}<span>{lead.nextFollowUpAt ? `Follow-up ${formatDateTime(lead.nextFollowUpAt)}` : 'Follow-up not set'}</span></span>
                     </button>
                     {ownerAccess && <QuickAssign lead={lead} team={team} onAssigned={assignmentSaved} disabled={savingLead} />}
+                    <LeadTemperature lead={lead} onUpdate={lead => updateLeadLocally(lead, false)}/>
                     <label className={styles.pipelineMove}>Move to<select aria-label={`Move ${lead.name} to another stage`} value={lead.status} disabled={updatingStageLead === lead.id} onChange={(event) => void moveLeadToStage(lead, event.target.value as LeadStatus)}>{LEAD_STATUSES.filter((item) => item !== 'spam').map((item) => <option key={item} value={item}>{LEAD_STATUS_LABELS[item]}</option>)}</select></label>
                   </article>)}
                   {stageLeads.length === 0 && <p className={styles.pipelineEmpty}>No leads in this stage</p>}
@@ -797,12 +831,13 @@ export default function SalesCrmPage() {
           </div>
         ) : (
           <div className={styles.leadTable}>
-            <div className={styles.tableHeader}><span>Customer</span><span>Requirement</span><span>Owner</span><span>Stage</span><span>Next follow-up</span><span /></div>
-            {filteredLeads.map((lead) => (
+            <div className={styles.tableHeader}><span>Customer · Source · Received</span><span>Requirement &amp; interest</span><span>Assigned to</span><span>Lead category</span><span>Stage</span><span>Next follow-up</span><span /></div>
+            {visibleLeads.map((lead) => (
               <article key={lead.id} className={`${styles.leadRow} ${!lead.read ? styles.unreadLead : ''} ${isOverdue(lead) ? styles.overdueLead : ''}`} onClick={() => void openLead(lead)}>
-                <div className={styles.customerCell}><div className={styles.rowTitle}><button type="button" className={styles.rowOpen} aria-label={`Open lead: ${lead.name}`} onClick={event=>{event.stopPropagation();void openLead(lead);}}>{lead.name}</button>{!lead.read && <span className={styles.newDot}>New</span>}</div><span>{lead.company || lead.phone || lead.email || 'No company'}</span><small>{channelLabel(lead)} · {sourceLabel(lead.source)}</small>{lead.attribution?.utmCampaign && <small title={lead.attribution.utmCampaign}>Campaign: {lead.attribution.utmCampaign}</small>}</div>
-                <div className={styles.requirementCell}><strong>{lead.machineInterest || 'General enquiry'}</strong><span>{formatMoney(lead.estimatedValue)}</span><small className={`${styles.priority} ${styles[`priority_${lead.priority}`]}`}>{CRM_PRIORITY_LABELS[lead.priority]}</small></div>
+                <div className={styles.customerCell}><div className={styles.rowTitle}><button type="button" className={styles.rowOpen} aria-label={`Open lead: ${lead.name}`} onClick={event=>{event.stopPropagation();void openLead(lead);}}>{lead.name}</button>{!lead.read && <span className={styles.newDot}>New</span>}</div><span>{lead.company || lead.phone || lead.email || 'No company'}</span><small>{channelLabel(lead)}</small><small>{crmArrivalLabel(lead)}</small>{lead.attribution?.utmCampaign && <small title={lead.attribution.utmCampaign}>Campaign: {lead.attribution.utmCampaign}</small>}</div>
+                <div className={styles.requirementCell}><strong title={crmRequirement(lead)}>{crmRequirement(lead)}</strong>{crmInterest(lead) && <span className={overviewStyles.interest} title="Customer-submitted answer">{crmInterest(lead)}</span>}<span>{formatMoney(lead.estimatedValue)}</span><small className={`${styles.priority} ${styles[`priority_${lead.priority}`]}`}>{CRM_PRIORITY_LABELS[lead.priority]}</small></div>
                 <div className={styles.ownerCell}>{ownerAccess ? <QuickAssign lead={lead} team={team} onAssigned={assignmentSaved} disabled={savingLead} /> : <><span className={styles.miniAvatar}>{lead.assigneeName.slice(0, 1).toUpperCase()}</span><span>{lead.assigneeName}</span></>}</div>
+                <div className={styles.temperatureCell}><LeadTemperature lead={lead} onUpdate={lead => updateLeadLocally(lead, false)}/></div>
                 <div><span className={`${styles.statusBadge} ${styles[`status_${lead.status}`]}`}>{LEAD_STATUS_LABELS[lead.status]}</span></div>
                 <div className={`${styles.followUpCell} ${isOverdue(lead) ? styles.followUpOverdue : ''}`}><CalendarClock size={15} /><span>{lead.nextFollowUpAt ? formatDateTime(lead.nextFollowUpAt) : 'Not scheduled'}</span></div>
                 <ChevronRight size={18} className={styles.rowChevron} />
@@ -810,7 +845,7 @@ export default function SalesCrmPage() {
             ))}
           </div>
         )}
-        {workspace?.hasMoreLeads && <div className={styles.loadMore}><span>{leads.length} of {workspace.totalLeadCount} available leads loaded</span><button className="btn btn-outline btn-sm" disabled={loadingMore || refreshing} onClick={() => void loadMoreLeads()}>{loadingMore ? 'Loading…' : 'Load more leads'}</button></div>}
+        {displayMode === 'list' && <LeadListPagination page={currentListPage} total={filteredLeads.length} onChange={setListPage} />}
       </section>
 
       {ownerAccess && workspace?.recentActivities.length ? (
@@ -878,7 +913,8 @@ export default function SalesCrmPage() {
         <div className={styles.drawerBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedLeadId(''); }}>
           <aside className={styles.drawer} data-crm-dialog tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="lead-detail-title">
             <div className={styles.drawerHeader}><div><span className={`${styles.statusBadge} ${styles[`status_${selectedLead.status}`]}`}>{LEAD_STATUS_LABELS[selectedLead.status]}</span><h2 id="lead-detail-title">{selectedLead.name}</h2><p>{selectedLead.company || sourceLabel(selectedLead.source)}</p></div><button className={styles.closeButton} onClick={() => setSelectedLeadId('')} aria-label="Close lead"><X /></button></div>
-            <CrmCommunications key={selectedLead.id} lead={selectedLead} emailSending={workspace?.capabilities?.emailSending === true} whatsappSending={workspace?.capabilities?.whatsappSending === true} whatsappTemplateSending={workspace?.capabilities?.whatsappTemplateSending === true} whatsappTemplateName={workspace?.capabilities?.whatsappTemplateName || null} phoneCalling={workspace?.capabilities?.phoneCalling === true} requestIds={communicationRequestIds.current} onActivity={(activity) => {
+            {workspace?.capabilities.permanentLeadDeletion && <DeleteLead lead={selectedLead} onDeleted={()=>{workspaceMutationRef.current++;setWorkspace(current=>current?{...current,leads:current.leads.filter(lead=>lead.id!==selectedLead.id),recentActivities:current.recentActivities.filter(activity=>activity.leadId!==selectedLead.id),totalLeadCount:Math.max(0,current.totalLeadCount-1)}:current);setSelectedLeadId('');setLeadActivities([]);toast.success('Lead permanently deleted');void loadWorkspace(true);}}/>}
+            {viewer && <ShareLead lead={selectedLead} viewer={viewer}/>}<p className={overviewStyles.meta}>{crmSourceLabel(selectedLead)} · Received {crmArrivalLabel(selectedLead)}{crmInterest(selectedLead) ? ` · ${crmInterest(selectedLead)} (customer answer)` : ''}</p><CrmCommunications key={selectedLead.id} lead={selectedLead} emailSending={workspace?.capabilities?.emailSending === true} whatsappSending={workspace?.capabilities?.whatsappSending === true} whatsappTemplateSending={workspace?.capabilities?.whatsappTemplateSending === true} whatsappTemplateName={workspace?.capabilities?.whatsappTemplateName || null} phoneCalling={workspace?.capabilities?.phoneCalling === true} requestIds={communicationRequestIds.current} onActivity={(activity) => {
               workspaceMutationRef.current += 1;
               if (selectedLeadRef.current === activity.leadId) setLeadActivities((current) => [activity, ...current.filter((item) => item.id !== activity.id)]);
               void loadWorkspace(true);
@@ -898,6 +934,8 @@ export default function SalesCrmPage() {
               </dl>
             </section>
 
+            <QuotationSent lead={selectedLead} onUpdate={lead=>{updateLeadLocally(lead);void loadWorkspace(true);}}/>
+            <div className={styles.formGrid}><LeadTemperature lead={selectedLead} onUpdate={lead => updateLeadLocally(lead, false)} showHelp/></div>
             <form onSubmit={saveLead} className={styles.drawerForm}>
               <div className={styles.drawerSectionTitle}><Workflow size={17} /><strong>Sales progress</strong></div>
               <div className={styles.formGrid}>

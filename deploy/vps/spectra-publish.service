@@ -1,0 +1,11 @@
+[Unit]
+Description=Publish Spectra HTTPS and workers after website DNS reaches this VPS
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/spectra-pack/current/deploy/vps/publish-when-dns-ready.sh
+TimeoutStartSec=300
+UMask=0077

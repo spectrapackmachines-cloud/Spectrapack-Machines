@@ -23,6 +23,21 @@ try {
   // Ignore invalid or missing Supabase URLs in local setups.
 }
 
+if (process.env.STORAGE_DRIVER === 'local') {
+  try {
+    const mediaOrigin = new URL(process.env.SITE_ORIGIN || 'https://spectrapackmachines.com');
+    if (mediaOrigin.protocol === 'https:') {
+      remotePatterns.push({
+        protocol: 'https',
+        hostname: mediaOrigin.hostname,
+        pathname: '/media/site-assets/**',
+      });
+    }
+  } catch {
+    // Invalid deployment origins are rejected by the authentication configuration.
+  }
+}
+
 const scriptSources = [
   'https://connect.facebook.net',
   "'self'",
@@ -157,6 +172,22 @@ const nextConfig = {
   },
   async headers() {
     return [
+      {
+        source: '/downloads/android-release.json',
+        headers: [
+          { key: 'Cache-Control', value: 'no-store, max-age=0' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
+        source: '/downloads/:version(Spectra-CRM-[0-9.]+).apk',
+        headers: [
+          { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
+          { key: 'Content-Disposition', value: 'attachment; filename=":version.apk"' },
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
       {
         source: '/(.*)',
         headers: [

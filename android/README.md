@@ -1,6 +1,16 @@
 # Spectra CRM for Android
 
-One signed APK serves both admins and employees. It opens the live HTTPS CRM at `https://spectrapackmachines.com/admin/mobile`; the existing server login and role checks determine access. The app contains no account passwords, Supabase credentials, or advertising tokens.
+## Version 1.5
+
+Adds a dedicated follow-up alarm channel with system alarm sound/vibration, a 60-second sound limit, Dismiss and Snooze 10 min. Snoozed alerts recheck the server before ringing and may be delayed by Android. New production deployments announce updates through FCM. Install 1.5 once, enable phone alerts, and use **Test follow-up alarm** in Profile to check this phone's sound settings. The native version label now comes from the installed package. Apply `20261208_crm_release_alerts.sql` and deploy the matching server release. No exact-alarm/full-screen permission or background service is used. See `reports/crm-advanced-release-2026-12-08.md`.
+
+## Version 1.4
+
+The signed update is `artifacts/android/Spectra-CRM-1.4.0.apk` (version code 5), with the original signing identity. The shared CRM adds an explicit Mark quotation sent action, a Quotations sent filter that preserves sent history after a deal closes, and the employee's last/yesterday conversations, subsequent assignments, daily completed contacts, untouched leads and won deals.
+
+Apply `20261207_crm_followup_productivity.sql`, then `20261207_crm_followup_scheduler.sql`, and deploy the matching web release before advertising the update. The scheduler reuses the existing Vault cron secret and calls the notification worker every minute. Each due lead/assignee/time is enqueued once. Delivery and receipt recheck current assignment, lead stage and scheduled time, discarding rescheduled, cleared or closed follow-ups. Online phones with alerts enabled receive a notification with the scheduled IST date/time and a link to the lead; offline/OS-delayed delivery can be late. No exact-second guarantee is made. Real-phone foreground/background delivery testing is still required.
+
+One signed APK serves employees, admins and the exact developer owner. It opens the live HTTPS CRM at `https://spectrapackmachines.com/admin/mobile`; the existing server login, role checks and developer PIN determine access. The app contains no account passwords, Supabase credentials, or advertising tokens.
 
 Android 8.0 or newer and an internet connection are required. An updated Android System WebView or Chrome should be installed. This is an online companion to the existing CRM, not an offline copy of customer records. Server UI updates appear without rebuilding the APK.
 
@@ -25,12 +35,31 @@ Install a JDK (tested with Java 21), PowerShell 7 and Node.js. From the reposito
 pwsh -File scripts/build-android.ps1
 ```
 
-The script downloads checksum-verified official Android SDK platform 36 and build tools 36.0.0 into `.toolchains/` if missing. It runs navigation/export checks, compiles Java/resources, creates DEX, aligns, signs and verifies the APK. There are no Maven, Gradle or third-party app dependencies. Google's SDK licenses are included in the downloaded archives.
+The script downloads checksum-verified official Android SDK platform 36 and build tools 36.0.0 into `.toolchains/` if missing. It runs navigation/export checks, compiles Java/resources, creates DEX, aligns, signs and verifies the APK. Version 1.3 uses Gradle 8.13 / Android Gradle plugin 8.11.1 with the Firebase Messaging and AndroidX Core SDKs from official repositories. Google's SDK licenses are included in the downloaded archives.
 
-Output: `artifacts/android/Spectra-CRM-1.1.0.apk` and its SHA-256 checksum.
+Output: `artifacts/android/Spectra-CRM-1.3.0.apk`, its SHA-256 checksum, and `public/downloads/android-release.json`. The script reuses the existing signing identity.
+
+Version 1.2 adds a role-aware mobile Workspace tab, app navigation across admin and
+developer tools, and removes the duplicate native toolbar on CRM pages. Deploy the
+matching web release for these layouts and developer live reports. Permanent lead
+deletion additionally needs `supabase/migrations/20261127_developer_lead_deletion.sql`;
+it is restricted to the exact developer owner after PIN unlock and name confirmation.
+See `reports/mobile-growth-release-2026-11-27.md` for API configuration and limitations.
 
 The private release identity is generated once in `.android-signing/` and is excluded from Git and the APK. Keep that directory private and backed up: updates to this installed app must reuse the same signing key and increase the manifest version code. Do not distribute its password file or keystore with the APK.
 
 ## Verification
 
 Automated checks cover the allowed HTTPS origin, blocked lookalike/user-info/path-traversal URLs, external contact links, safe export names, CSV capture before immediate blob URL revocation, native channel isolation, foreground filtering and minimal Android permissions. `scripts/verify-work-visibility.ts` checks location validation; `scripts/verify-work-e2e.mjs` uses a privately supplied company test login to exercise authentication, scoped reporting, RLS, consent, pause races and duplicate requests. It deletes only its own synthetic device records. The build verifies APK signatures and Android package metadata. Device testing, when a device/emulator is available, should cover login, logout, employee lead scope, call/WhatsApp/email apps, permissions, foreground/background, import/export, keyboard/insets, back and reconnect. Synthetic tests do not replace testing on the user's phone.
+
+## Version 1.3: lead workspace, updates and phone alerts
+
+The shared web/mobile CRM shows capture source, received date in IST, requirement, assignment and customer-submitted interest. Today/week/source totals use all accessible leads. Date, source, interest and search filters load further lead pages as needed. Only server-authorized admins/owners (including the existing developer owner) can prepare a complete WhatsApp share preview; the user chooses a recipient and sends it in WhatsApp.
+
+Apply `supabase/migrations/20261201_crm_mobile_push.sql` and configure the six `FIREBASE_*` variables documented in `.env.example` before enabling phone alerts. Firebase client configuration is loaded after CRM login; the sending service-account private key stays exclusively on the server. Grant its service account only Firebase Cloud Messaging API Admin in the dedicated Firebase project. CRM device registration is authenticated, expires after 30 days, and is renewed on app launch. Sign-out clears local alerts and revokes the registration.
+
+Admins/developer receive new-lead alerts; employees receive only currently assigned leads. Transactional insert/assignment triggers enqueue events. Existing ingestion and frequent lead workers send high-priority, data-only FCM messages containing an opaque event reference. The phone rechecks device authorization and current role/assignment before displaying a generic notification. No lead phone/email is sent in FCM payloads. On Android 13+, notification permission must be granted from the app. Delivery still needs a real registered phone/Google Play services test.
+
+The app checks the same-origin release manifest on launch and offers Download. It verifies the APK SHA-256, package ID, increasing version and installed signing certificate, then opens Android installation confirmation. Android may ask the user to allow updates from this app. Existing 1.2 installations need the 1.3 APK once; the shared mobile screen provides its download link. Later releases can use the native update prompt. No silent installation is attempted.
+
+Run `npx tsx scripts/verify-crm-workspace.ts` for source/date/interest/share/notification-policy and SQL/RLS queue tests. Build with `pwsh -File scripts/build-android.ps1`. Keep `.android-signing/` private and backed up.

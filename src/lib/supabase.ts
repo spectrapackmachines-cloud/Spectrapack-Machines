@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+const usesPostgres = () => process.env.DATABASE_PROVIDER === 'postgresql';
+
 type SupabaseEnv = {
   supabaseUrl: string;
   supabasePublicKey: string;
@@ -22,7 +24,11 @@ let supabasePublicClient: SupabaseClient | null = null;
 let supabaseAdminClientConfig = '';
 let supabasePublicClientConfig = '';
 
-const getSupabaseEnv = (): SupabaseEnv => ({
+const getSupabaseEnv = (): SupabaseEnv => usesPostgres() ? ({
+  supabaseUrl: process.env.POSTGREST_URL || '',
+  supabasePublicKey: process.env.POSTGREST_ANON_TOKEN || '',
+  supabaseServiceRoleKey: process.env.POSTGREST_SERVICE_TOKEN || '',
+}) : ({
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '',
   supabasePublicKey:
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
@@ -39,6 +45,15 @@ const getSupabaseEnv = (): SupabaseEnv => ({
 
 const createSupabaseRuntimeClient = (url: string, key: string) =>
   createClient(url, key, {
+    ...(usesPostgres() ? { global: {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+        const target = new URL(input instanceof Request ? input.url : input.toString());
+        if (target.pathname === '/rest/v1' || target.pathname.startsWith('/rest/v1/')) {
+          target.pathname = target.pathname.slice('/rest/v1'.length) || '/';
+        }
+        return fetch(input instanceof Request ? new Request(target, input) : target, init);
+      },
+    } } : {}),
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -75,7 +90,10 @@ export function getSupabaseConnectionStatus() {
       : publicConfigured
         ? 'public-readonly'
         : 'disconnected',
-    message: adminConfigured
+    provider: usesPostgres() ? 'postgresql' : 'supabase',
+    message: usesPostgres()
+      ? adminConfigured ? 'VPS PostgreSQL public and admin access are configured.' : 'Configure the VPS PostgreSQL API and server-only credentials.'
+      : adminConfigured
       ? 'Supabase public and admin access are configured.'
       : publicConfigured
         ? SUPABASE_ADMIN_CONFIG_MESSAGE

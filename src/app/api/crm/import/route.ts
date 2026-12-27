@@ -5,6 +5,7 @@ import { crmErrorResponse, crmHeaders, crmOriginResponse, crmUnauthorizedRespons
 import { enforceMappedRateLimit } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   const viewer = await getAdminRequestContext(req);
   if (!viewer) return crmUnauthorizedResponse();

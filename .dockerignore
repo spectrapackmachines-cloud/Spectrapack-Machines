@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!next.config.js
+!tsconfig.json
+!next-env.d.ts
+!.eslintrc.json
+!src/
+!src/**
+!public/
+!public/**
+!deploy/
+!deploy/vps/
+!deploy/vps/Dockerfile
+!deploy/vps/worker.cjs
+!reports/
+!reports/ai-visibility-2026-11-24.json

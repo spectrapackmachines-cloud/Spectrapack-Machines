@@ -16,8 +16,13 @@ import {
   Users,
 } from 'lucide-react';
 import styles from './page.module.css';
+import LeadOverview from '@/components/admin/LeadOverview';
+import OperationsCentre from '@/components/admin/OperationsCentre';
+import {useSession} from 'next-auth/react';
+import {isCrmOwnerRole} from '@/lib/crm-types';
 
 export default function AdminDashboard() {
+  const {data:session}=useSession();
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
   const [requestError, setRequestError] = useState('');
 
@@ -62,12 +67,13 @@ export default function AdminDashboard() {
         </div>
         <Link className={styles.primaryAction} href="/admin/leads?new=1"><Plus size={17} /> Add lead</Link>
       </header>
+      {isCrmOwnerRole(session?.user?.role)&&<OperationsCentre/>}
 
       {notices.length > 0 && <div className={styles.noticeList}>
         {notices.map((notice) => <div key={notice} className={styles.noticeCard}>{notice}</div>)}
       </div>}
 
-      <section className={styles.statsGrid} aria-label="CRM summary">
+      <LeadOverview/><section className={styles.statsGrid} aria-label="CRM summary">
         <Link href="/admin/leads" className={styles.statCard}>
           <span className={`${styles.statIcon} ${styles.blue}`}><Users size={19} /></span>
           <span className={styles.statCopy}><span className={styles.statLabel}>All leads</span><strong className={styles.statValue}>{stats.leads}</strong><span className={styles.statHint}>Customer enquiries</span></span>

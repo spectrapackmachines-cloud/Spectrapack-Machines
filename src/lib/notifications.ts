@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import { COMPANY_INFO } from './data';
 import { sendCustomerEmail, sendEmail } from './email';
 import { getSiteOrigin } from './runtime-config';
-import { leadNotificationSource } from './lead-notification-source';
+import { leadNotificationSource, shouldEmailLeadNotification } from './lead-notification-source';
 
 const SITE_ORIGIN = getSiteOrigin();
 const MEETING_BASE_URL = (process.env.MEETING_BASE_URL || 'https://meet.jit.si').replace(/\/$/, '');
@@ -214,7 +214,9 @@ export async function sendLeadOwnerNotificationEmail(input: {
   leadId?: string;
   attribution?: Record<string, unknown>;
 }) {
-  const traffic = leadNotificationSource(input.attribution || { source: input.source });
+  const row = { ...input.attribution, source: input.source };
+  if (!shouldEmailLeadNotification(row)) return { sent: false };
+  const traffic = leadNotificationSource(row);
   const sourceLabel = traffic.channel;
   const sourceDetails = [
     { label: 'Source', value: sourceLabel },

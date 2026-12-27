@@ -1,8 +1,10 @@
 import type { ProductData } from './data';
+import { machinePurchaseDetails } from './machine-purchase-details';
 
 // Selection advice is deliberately separate from rated product specifications.
 // It must not imply that an untested material or application is supported.
 export function machineBuyingGuide(product: ProductData) {
+  const details = machinePurchaseDetails(product.slug);
   const name = product.title;
   const title = name.toLowerCase();
   let checks = ['Product dimensions and weight', 'Required good packs per hour', 'Available floor space and utilities'];
@@ -48,8 +50,10 @@ export function machineBuyingGuide(product: ProductData) {
 
   return {
     terms,
-    checks,
-    trial,
+    checks: details?.requirements || checks,
+    trial: details?.trial || trial,
+    overview: details?.overview || '',
+    priceFactors: details?.priceFactors || ['Machine size and rated capacity', 'Construction, controls and product handling', 'Installation and line integration'],
     price: `${name} pricing depends on the selected configuration, capacity, controls and line integration. Request a quotation with your product sample, pack dimensions, output target and delivery location. Ask for freight, taxes, installation and optional equipment to be listed separately.`,
   };
 }

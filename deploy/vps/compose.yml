@@ -1,0 +1,141 @@
+name: spectra-pack
+services:
+  db:
+    image: postgres:17-bookworm
+    env_file:
+      - path: ../../.env.database
+        format: raw
+    restart: unless-stopped
+    shm_size: 256mb
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-database.sh:/docker-entrypoint-initdb.d/10-spectra.sh:ro
+      - ../../supabase:/migration:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  rest:
+    image: postgrest/postgrest:latest
+    env_file:
+      - path: ../../.env.postgrest
+        format: raw
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - backend
+      - default
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  web:
+    image: ${SPECTRA_WEB_IMAGE:-spectra-pack-web:vps}
+    build:
+      context: ../..
+      dockerfile: deploy/vps/Dockerfile
+      network: host
+      entitlements:
+        - network.host
+      secrets:
+        - app_env
+    env_file:
+      - path: ../../.env.production
+        format: raw
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      rest:
+        condition: service_started
+    init: true
+    ports:
+      - "127.0.0.1:3000:3000"
+    extra_hosts:
+      - "spectrapackmachines.com:host-gateway"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - /opt/spectra-pack/storage:/app/storage
+      - /opt/spectra-pack/cache/images:/app/.next/cache/images
+    networks:
+      - default
+      - backend
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  worker:
+    image: ${SPECTRA_WEB_IMAGE:-spectra-pack-web:vps}
+    profiles:
+      - live
+    command: ["node", "deploy/vps/worker.cjs"]
+    env_file:
+      - path: ../../.env.worker
+        format: raw
+    restart: unless-stopped
+    init: true
+    volumes:
+      - ./worker.cjs:/app/deploy/vps/worker.cjs:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - /opt/spectra-pack/storage:/srv/storage:ro
+      - /opt/spectra-pack/downloads:/srv/downloads:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+secrets:
+  app_env:
+    file: ../../.env.production
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+networks:
+  backend:
+    internal: true

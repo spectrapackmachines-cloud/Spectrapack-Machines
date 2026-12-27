@@ -36,6 +36,19 @@ async function main() {
       name: 'Internal routing test', email: 'customer@example.com', phone: '+919999999999',
       message: 'Internal test', source: 'contact',
     });
+    for (const row of [
+      { source: 'meta-lead-ad' },
+      { source: 'contact', utm_source: 'facebook', utm_medium: 'paid_social' },
+      { source: 'staff-manual' },
+      { source: 'contact', origin: 'manual', gclid: 'old-google-click' },
+      { source: 'staff-import', origin: 'import', created_by: 'staff-id' },
+    ]) {
+      const result = await sendLeadOwnerNotificationEmail({
+        name: 'Suppressed routing test', email: 'customer@example.com', phone: '', message: '',
+        source: row.source, attribution: row,
+      });
+      assert.equal(result.sent, false);
+    }
     assert.equal(deliveries.length, 3);
     for (const mail of deliveries.slice(0, 2)) {
       assert.equal(mail.host, 'smtp.customer.example');

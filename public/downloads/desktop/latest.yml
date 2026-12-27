@@ -1,0 +1,10 @@
+version: 1.4.2
+files:
+  - url: Spectra-CRM-Desktop-1.4.2-x64-Setup.exe
+    sha512: >-
+      k7Xpt1UFHGz31U8mf5rTNAPrvO0XVVUfMMxNa0Ic6svDIJGG4B0b8uyEuIn6PQd1U/i7J+wRGCs5wSMZuZ6gbg==
+    size: 122125831
+path: Spectra-CRM-Desktop-1.4.2-x64-Setup.exe
+sha512: >-
+  k7Xpt1UFHGz31U8mf5rTNAPrvO0XVVUfMMxNa0Ic6svDIJGG4B0b8uyEuIn6PQd1U/i7J+wRGCs5wSMZuZ6gbg==
+releaseDate: '2026-12-26T18:23:06.375Z'

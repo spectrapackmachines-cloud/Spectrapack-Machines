@@ -1,4 +1,5 @@
 import type { LeadStatus } from './lead-status';
+import type { LeadTemperature } from './lead-temperature';
 import type { LeadAttribution } from './lead-attribution';
 
 export const CRM_PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
@@ -113,12 +114,15 @@ export type CrmLead = {
   origin: 'website' | 'manual' | 'import';
   read: boolean;
   status: LeadStatus;
+  temperature: LeadTemperature | null;
   priority: CrmPriority;
   assignedTo: string;
   assigneeName: string;
   createdBy: string;
   creatorName: string;
   nextFollowUpAt: string | null;
+  quotationSentAt?: string | null;
+  assignedAt?: string | null;
   firstContactedAt: string | null;
   lastContactedAt: string | null;
   lastActivityAt: string | null;
@@ -148,6 +152,7 @@ export type CrmWorkspace = {
   recentActivities: CrmActivity[];
   migrationReady: boolean;
   capabilities: {
+    permanentLeadDeletion?: boolean;
     emailSending: boolean;
     whatsappSending: boolean;
     whatsappTemplateSending: boolean;

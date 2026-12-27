@@ -16,7 +16,7 @@ export function integrationConnections(): IntegrationConnection[] {
   });
 }
 
-async function providerJson(url: string, init: RequestInit = {}) {
+export async function providerJson(url: string, init: RequestInit = {}) {
   const response = await fetch(url, { ...init, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(20000) });
   // Do not surface upstream bodies: they may contain request credentials or customer data.
   if (!response.ok) throw new Error(`Provider request failed (HTTP ${response.status}). Check account permissions, credentials and API version.`);
@@ -44,12 +44,12 @@ const validDay = (value: unknown, since: string, until: string) => {
 
 type GoogleRow = { customer: { currencyCode: string }; campaign: { id: string; name?: string }; segments: { date: string }; metrics: { costMicros?: string; impressions?: string; clicks?: string; conversions?: number; conversionsValue?: number } };
 type MetaRow = { account_currency: string; campaign_id: string; campaign_name?: string; date_start: string; spend?: string; impressions?: string; clicks?: string; actions?: Array<{ action_type: string; value: string }>; action_values?: Array<{ action_type: string; value: string }> };
-type GoogleCampaignRow = { campaign: { id: string; name?: string; status?: string; primaryStatus?: string; advertisingChannelType?: string; startDate?: string; endDate?: string } };
+type GoogleCampaignRow = { campaign: { id: string; name?: string; status?: string; primaryStatus?: string; advertisingChannelType?: string; startDateTime?: string; endDateTime?: string } };
 type MetaCampaignRow = { id: string; name?: string; status?: string; effective_status?: string; objective?: string; start_time?: string; stop_time?: string };
 
 const campaignDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : '';
 
-async function googleAccessToken() {
+export async function googleAccessToken() {
   const auth = await providerJson('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'refresh_token', client_id: process.env.GOOGLE_ADS_CLIENT_ID!, client_secret: process.env.GOOGLE_ADS_CLIENT_SECRET!, refresh_token: process.env.GOOGLE_ADS_REFRESH_TOKEN! }),
@@ -58,7 +58,7 @@ async function googleAccessToken() {
   return auth.access_token as string;
 }
 
-function googleHeaders(accessToken: string) {
+export function googleHeaders(accessToken: string) {
   const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
   // Google sunset developer tokens on 2026-09-09; Cloud project access now applies.
   if (process.env.GOOGLE_ADS_DEVELOPER_TOKEN?.trim()) headers['developer-token'] = process.env.GOOGLE_ADS_DEVELOPER_TOKEN.trim();
@@ -138,7 +138,7 @@ export async function fetchAdCampaigns(provider: AdProvider): Promise<{ account:
     const version = process.env.GOOGLE_ADS_API_VERSION || 'v26';
     if (!/^\d{10}$/.test(account) || !/^v\d+$/.test(version)) throw new Error('Invalid Google Ads account or API version.');
     const accessToken = await googleAccessToken();
-    const query = 'SELECT campaign.id, campaign.name, campaign.status, campaign.primary_status, campaign.advertising_channel_type, campaign.start_date, campaign.end_date FROM campaign ORDER BY campaign.id LIMIT 10000';
+    const query = 'SELECT campaign.id, campaign.name, campaign.status, campaign.primary_status, campaign.advertising_channel_type, campaign.start_date_time, campaign.end_date_time FROM campaign ORDER BY campaign.id LIMIT 10000';
     const result = await providerJson(`https://googleads.googleapis.com/${version}/customers/${account}/googleAds:searchStream`, { method: 'POST', headers: googleHeaders(accessToken), body: JSON.stringify({ query }) });
     if (!Array.isArray(result)) throw new Error('Unexpected Google campaigns response.');
     const campaigns = result.flatMap(part => part.results || []).map((row: GoogleCampaignRow) => ({
@@ -146,7 +146,7 @@ export async function fetchAdCampaigns(provider: AdProvider): Promise<{ account:
       campaign_name: String(row.campaign.name || row.campaign.id).slice(0, 300),
       status: String(row.campaign.primaryStatus || row.campaign.status || 'UNKNOWN').slice(0, 80),
       objective: '', channel: String(row.campaign.advertisingChannelType || 'UNKNOWN').slice(0, 80),
-      start_date: campaignDate(row.campaign.startDate), end_date: campaignDate(row.campaign.endDate),
+      start_date: campaignDate(row.campaign.startDateTime), end_date: campaignDate(row.campaign.endDateTime),
     }));
     if (campaigns.length > 10000) throw new Error('Campaign list is too large to sync.');
     return { account, campaigns };

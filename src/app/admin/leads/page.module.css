@@ -17,7 +17,7 @@
 .errorState h1 { font-size: 1.2rem; margin: 0 0 0.25rem; }
 .errorState p { margin: 0; color: #b42318; }
 
-.kpiGrid { display: grid; grid-template-columns: repeat(5, minmax(145px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+.kpiGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
 .kpiCard { min-width: 0; display: flex; align-items: center; gap: 0.8rem; padding: 1rem; border: 1px solid var(--surface-border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; transition: 0.18s ease; }
 .kpiCard:hover { transform: translateY(-2px); border-color: #bfdbfe; box-shadow: var(--shadow-sm); }
 .kpiCard > span:last-child { min-width: 0; }
@@ -58,8 +58,8 @@
 .clearFilters { height: 40px; padding: 0 0.7rem; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
 .listHeading { display: flex; justify-content: space-between; padding: 0.7rem 1rem; color: var(--text-secondary); font-size: 0.74rem; background: var(--surface-dim); }
 .listHeading small { color: var(--text-muted); }
-.leadTable { width: 100%; }
-.tableHeader, .leadRow { display: grid; grid-template-columns: minmax(180px, 1.25fr) minmax(175px, 1.25fr) minmax(120px, 0.8fr) minmax(90px, 0.65fr) minmax(160px, 1fr) 22px; gap: 0.75rem; align-items: center; }
+.leadTable { width: 100%; overflow-x: auto; }
+.tableHeader, .leadRow { display: grid; min-width: 860px; grid-template-columns: minmax(150px, 1.25fr) minmax(150px, 1.25fr) minmax(110px, 0.8fr) minmax(105px, 0.7fr) minmax(80px, 0.65fr) minmax(125px, 1fr) 22px; gap: 0.75rem; align-items: center; }
 .tableHeader { padding: 0.6rem 1rem; border-bottom: 1px solid var(--surface-border); color: var(--text-muted); font-size: 0.66rem; font-weight: 750; letter-spacing: 0.04em; text-transform: uppercase; }
 .leadRow { position: relative; min-height: 92px; padding: 0.9rem 1rem; border-bottom: 1px solid var(--surface-border); cursor: pointer; transition: 0.15s ease; }
 .leadRow:last-child { border-bottom: 0; }
@@ -185,6 +185,8 @@
 .pipelineOverview button > svg:last-child { margin-left: auto; }
 .pipelineOverview button strong { font-size: 0.8rem; }
 .loadMore { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem; border-top: 1px solid var(--surface-border); font-size: 0.75rem; color: var(--text-muted); }
+.loadMore label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.loadMore select { padding: 0.45rem; border: 1px solid var(--surface-border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
 .communications { border-bottom: 8px solid var(--surface-dim); }
 .communications .quickActions { position: static; padding-top: 0.75rem; background: var(--surface); border-bottom: 0; }
 .communicationForm { display: flex; flex-direction: column; gap: 0.65rem; padding: 0 1.25rem 1.1rem; }
@@ -217,7 +219,7 @@
   .toolbar { flex-direction: column; }
   .searchBox { max-width: none; width: 100%; flex: 0 0 40px; }
   .filters { justify-content: flex-start; }
-  .tableHeader, .leadRow { grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 1fr) minmax(115px, 0.75fr) 90px minmax(145px, 0.9fr) 18px; }
+  .tableHeader, .leadRow { grid-template-columns: minmax(130px, 1.2fr) minmax(120px, 1fr) minmax(100px, 0.75fr) 105px 80px minmax(110px, 0.9fr) 18px; }
   .activityGrid { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -228,7 +230,8 @@
   .leadRow > div { min-width: 0; }
   .customerCell, .requirementCell, .followUpCell { grid-column: 1 / -1; }
   .ownerCell { grid-column: 1; }
-  .leadRow > div:nth-child(4) { grid-column: 2; grid-row: 3; text-align: right; }
+  .temperatureCell { grid-column: 2; grid-row: 3; }
+  .leadRow > div:nth-child(5) { grid-column: 1 / -1; }
   .rowChevron { display: none; }
   .activityGrid { grid-template-columns: 1fr; }
   .employeeForm { grid-template-columns: 1fr 1fr; }

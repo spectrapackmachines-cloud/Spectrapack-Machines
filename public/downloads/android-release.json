@@ -1,0 +1,7 @@
+{
+  "sha256": "e3d9d2917b0af4111a4465b40ebdafdbadebf32bad183931cc0b107fb098f5b8",
+  "notes": "Update now downloads and verifies the APK inside CRM, then opens Android installation confirmation. Your login and CRM data stay saved.",
+  "versionName": "1.6.2",
+  "url": "https://spectrapackmachines.com/downloads/Spectra-CRM-1.6.2.apk",
+  "versionCode": 10
+}

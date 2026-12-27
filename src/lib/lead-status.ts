@@ -14,7 +14,7 @@ export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = {
   new: 'New',
   contacted: 'Contacted',
   qualified: 'Qualified',
-  quoted: 'Quoted',
+  quoted: 'Quotation sent',
   won: 'Won',
   lost: 'Lost',
   spam: 'Spam',

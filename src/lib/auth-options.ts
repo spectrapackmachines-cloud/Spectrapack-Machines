@@ -4,13 +4,13 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import { getConfiguredEnvAdmin, matchesConfiguredEnvAdmin } from '@/lib/admin-identity';
 import { getAdminUserByUserId } from '@/lib/admin-users';
 import {
-  createSupabasePublicClient,
   hasSupabasePublicConfig,
   isSupabaseConfigured,
 } from '@/lib/supabase';
 import { assertSecureAuthConfig, getNextAuthSecret } from '@/lib/runtime-config';
 import { OperationTimeoutError, withTimeout } from '@/lib/async-timeout';
 import { recordCrmAuthEvent } from '@/lib/crm-work';
+import { authenticateAccount } from '@/lib/database-auth';
 
 const SUPABASE_LOGIN_TIMEOUT_MS = 10_000;
 
@@ -38,14 +38,10 @@ export const authOptions: NextAuthOptions = {
           assertSecureAuthConfig();
 
           if (hasSupabasePublicConfig() && isSupabaseConfigured()) {
-            const supabase = createSupabasePublicClient();
             const { data, error } = await withTimeout(
-              supabase.auth.signInWithPassword({
-                email: normalizedEmail,
-                password: credentials.password,
-              }),
+              authenticateAccount(normalizedEmail, credentials.password),
               SUPABASE_LOGIN_TIMEOUT_MS,
-              'Supabase admin sign-in',
+              'Database admin sign-in',
             );
 
             if (!error && data.user) {

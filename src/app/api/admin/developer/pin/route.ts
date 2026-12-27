@@ -13,6 +13,7 @@ import {
   verifyDeveloperPin,
 } from '@/lib/developer-pin';
 import { enforceMappedRateLimit } from '@/lib/rate-limit';
+import { isTrustedCrmMutation } from '@/lib/crm-http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,19 +33,6 @@ const json = (
   status = 200,
   headers: Record<string, string> = {},
 ) => NextResponse.json(payload, { status, headers: { ...PRIVATE_HEADERS, ...headers } });
-
-const hasSameOrigin = (req: NextRequest) => {
-  if (req.headers.get('sec-fetch-site') === 'cross-site') return false;
-
-  const origin = req.headers.get('origin');
-  if (!origin) return true;
-
-  try {
-    return new URL(origin).origin === req.nextUrl.origin;
-  } catch {
-    return false;
-  }
-};
 
 const parseBody = async (req: NextRequest) => {
   if (!(req.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
@@ -82,7 +70,7 @@ export async function POST(req: NextRequest) {
     return json({ error: 'Developer owner access required.' }, 403);
   }
 
-  if (!hasSameOrigin(req)) {
+  if (!isTrustedCrmMutation(req)) {
     return json({ error: 'Cross-site PIN requests are not accepted.' }, 403);
   }
 

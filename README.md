@@ -1,19 +1,10 @@
 # Spectra Pack Machines
 
+VPS deployment with local PostgreSQL, password authentication, persistent uploads, backups and HTTPS: see [deploy/vps/README.md](deploy/vps/README.md).
+
+Windows staff/admin application: see [desktop/README.md](desktop/README.md). Build its Setup and portable EXE with `pwsh -File scripts/build-desktop.ps1`. It uses the live CRM, includes native lead/assignment/follow-up notifications and keeps running in the system tray when the window is closed.
+
 Industrial lead-generation website and internal CMS for Spectra Pack Machines. The project combines a public product catalog, SEO landing pages, blog publishing, enquiry capture, meeting scheduling, automated emails, and an authenticated admin dashboard backed by Supabase.
-
-## Official machine buyer resources
-
-Spectra Pack Machines manufactures web sealers with shrink tunnels and L-sealers at Chinchoti, Vasai East, near Mumbai, India. Other catalogue machines are offered for supply; confirm the manufacturer and configuration for the selected model.
-
-- [Official website](https://spectrapackmachines.com)
-- [Web sealer machines with shrink tunnels](https://spectrapackmachines.com/products/web-sealer-machine)
-- [Semi-automatic L-sealer with shrink tunnel](https://spectrapackmachines.com/products/l-sealer-with-shrink-tunnel-machine)
-- [Factory directions and sample visits](https://spectrapackmachines.com/factory)
-- [Machine catalogue](docs/product-catalogue.md)
-- [Factory sample-trial checklist](docs/factory-trial-checklist.md)
-- [Export RFQ checklist](docs/export-rfq-checklist.md)
-- [International enquiries](https://spectrapackmachines.com/packaging-machines/international)
 
 ## Portfolio Import Sheet
 

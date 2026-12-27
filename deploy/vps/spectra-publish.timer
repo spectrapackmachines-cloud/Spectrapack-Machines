@@ -1,0 +1,9 @@
+[Unit]
+Description=Check website DNS until Spectra HTTPS publication completes
+
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=60
+
+[Install]
+WantedBy=timers.target

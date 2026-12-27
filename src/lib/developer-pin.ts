@@ -84,7 +84,7 @@ export async function getDeveloperPinState(): Promise<DeveloperPinState> {
     return {
       available: false,
       configured: false,
-      notice: 'Secure PIN storage is unavailable until Supabase admin access is configured.',
+      notice: 'Secure PIN storage is unavailable until database admin access is configured.',
       hash: null,
     };
   }

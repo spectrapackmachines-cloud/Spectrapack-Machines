@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { canShowDeveloperNavigation } from '@/lib/developer-access';
 import AdminShell from './AdminShell';
+import AppUpdateNotice from '@/components/admin/AppUpdateNotice';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -33,6 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminShell session={session} canAccessDeveloper={canAccessDeveloper}>
+      {session?.user && <AppUpdateNotice/>}
       {children}
     </AdminShell>
   );

@@ -1,0 +1,9 @@
+[Unit]
+Description=Spectra PostgreSQL, uploaded files and configuration backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/spectra-pack/current/deploy/vps/backup.sh
+UMask=0077

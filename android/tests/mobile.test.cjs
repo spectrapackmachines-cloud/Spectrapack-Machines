@@ -17,6 +17,11 @@ async function main(){
  port.onmessage({data:JSON.stringify({nonce:'private-channel',type:'location',point:{latitude:1,longitude:2}})});
  assert.equal(events.filter(event=>event.type==='spectra-native-location').length,before,'Background fixes must be discarded');
  await assert.rejects(window.SpectraCRM.request({type:'read_calls'}));
+ const update=window.SpectraCRM.request({type:'install_update'});
+ assert.equal(outgoing.at(-1).type,'install_update','The direct update button must reach the native message port');
+ port.onmessage({data:JSON.stringify({nonce:'private-channel',id:'request-id',opened:true})});
+ assert.equal((await update).opened,true);
+ assert.equal(timers.size,0);
  const manifest=fs.readFileSync('android/app/src/main/AndroidManifest.xml','utf8');
  for(const permission of ['ACCESS_BACKGROUND_LOCATION','READ_CALL_LOG','READ_SMS','RECORD_AUDIO','READ_CONTACTS'])assert.equal(manifest.includes(permission),false,'Unrequested permission: '+permission);
  assert.equal(manifest.includes('ACCESS_FINE_LOCATION'),true);

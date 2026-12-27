@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import { STORAGE_BUCKET } from './storage-assets';
 import { getSupabaseAdmin, isSupabaseConfigured } from './supabase';
+import { saveStorageObject, usesFileStorage } from './file-storage';
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ALLOW_LOCAL_UPLOADS = process.env.ALLOW_LOCAL_UPLOADS === 'true';
@@ -120,6 +121,10 @@ export async function storeUploadedImage(file: File, folderInput: string) {
   const buffer = Buffer.from(await file.arrayBuffer());
   const fileHash = createHash('sha256').update(buffer).digest('hex').slice(0, 16);
   const fileName = `${fileHash}.${extension}`;
+
+  if (usesFileStorage()) {
+    return saveStorageObject(`${folder}/${fileName}`, buffer);
+  }
 
   if (isSupabaseConfigured()) {
     return uploadToSupabase(file, folder, fileName, buffer);

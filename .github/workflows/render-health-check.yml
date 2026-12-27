@@ -1,4 +1,4 @@
-name: Render health check
+name: VPS health check
 
 on:
   schedule:
@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Check Render health endpoint
+      - name: Check VPS health endpoint
         run: >-
           curl --fail --silent --show-error
           --connect-timeout 15 --max-time 90
           --retry 2 --retry-delay 5
-          https://spectrapack-machines-new.onrender.com/api/health
+          https://spectrapackmachines.com/api/health

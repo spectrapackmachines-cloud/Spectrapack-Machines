@@ -1,9 +1,10 @@
 import { listCategories, listProducts, listSiteSettings } from './cms';
 import { getSupabaseAdmin, isSupabaseConfigured } from './supabase';
+import { fileStorageBucket, publicStoragePrefix, removeStorageObjects, usesFileStorage } from './file-storage';
 
-export const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'site-assets';
+export const STORAGE_BUCKET = usesFileStorage() ? fileStorageBucket() : process.env.SUPABASE_STORAGE_BUCKET || 'site-assets';
 
-const PUBLIC_STORAGE_PREFIX = process.env.NEXT_PUBLIC_SUPABASE_URL
+const PUBLIC_STORAGE_PREFIX = usesFileStorage() ? publicStoragePrefix() : process.env.NEXT_PUBLIC_SUPABASE_URL
   ? `${process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, '')}/storage/v1/object/public/${STORAGE_BUCKET}/`
   : '';
 
@@ -130,11 +131,11 @@ export async function cleanupUnusedManagedAssets(
     return [] as string[];
   }
 
-  const supabase = getSupabaseAdmin();
-  const { error } = await supabase.storage.from(STORAGE_BUCKET).remove(objectPathsToDelete);
-
-  if (error) {
-    throw error;
+  if (usesFileStorage()) {
+    await removeStorageObjects(objectPathsToDelete);
+  } else {
+    const { error } = await getSupabaseAdmin().storage.from(STORAGE_BUCKET).remove(objectPathsToDelete);
+    if (error) throw error;
   }
 
   return objectPathsToDelete;

@@ -56,10 +56,13 @@ export function classifyAttribution(touch: AttributionDetails): string {
   const source = touch.utmSource.toLowerCase();
   const medium = touch.utmMedium.toLowerCase();
   const paid = /^(cpc|ppc|paid|paidsearch|paid-search|paid_social|paid-social|paidsocial|display|cpm)$/.test(medium);
+  const chatgptSource = /^(chatgpt(?:\.com)?|chat\.openai\.com|openai|ads\.openai\.com)$/.test(source);
   if (touch.gclid || touch.gbraid || touch.wbraid || (/^google(?:-ads)?$/.test(source) && paid)) return 'google-ads';
   if (touch.msclkid || (/^(bing|microsoft(?:-ads)?)$/.test(source) && paid)) return 'microsoft-ads';
   if (/^(facebook|instagram|meta|fb|ig)$/.test(source) && paid) return 'meta-ads';
+  if (chatgptSource && paid) return 'chatgpt-ads';
   if (paid) return 'paid-search';
+  if (chatgptSource) return 'chatgpt-referral';
   if (/^(chatgpt|perplexity|claude|gemini|copilot)(?:\.com|\.ai)?$/.test(source)) return 'ai-referral';
   if (source) {
     if (source === 'google' && medium === 'organic') return 'google-organic';
@@ -67,6 +70,7 @@ export function classifyAttribution(touch: AttributionDetails): string {
   }
   if (/(^|\.)google\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/.test(touch.referrer)) return 'google-organic';
   if (/(^|\.)(bing\.com|duckduckgo\.com|search\.yahoo\.com)$/.test(touch.referrer)) return 'organic-search';
+  if (/(^|\.)(chatgpt\.com|chat\.openai\.com)$/.test(touch.referrer)) return 'chatgpt-referral';
   if (/(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/.test(touch.referrer)) return 'ai-referral';
   return touch.referrer ? 'referral' : 'direct';
 }

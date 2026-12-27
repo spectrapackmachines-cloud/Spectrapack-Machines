@@ -10,6 +10,7 @@ import {
   readCrmInput,
 } from '@/lib/crm-http';
 import { enforceMappedRateLimit } from '@/lib/rate-limit';
+import { getDeveloperStaffContext } from '@/lib/developer-staff-access';
 
 export async function PATCH(
   req: NextRequest,
@@ -24,6 +25,10 @@ export async function PATCH(
 
   try {
     const input = await readCrmInput(req);
+    if (input.password !== undefined) {
+      const developer = await getDeveloperStaffContext(req);
+      if (developer.response) return developer.response;
+    }
     const member = await updateCrmTeamMember(viewer, params.id, input);
     return NextResponse.json({ member }, { headers: crmHeaders(rateLimit.headers) });
   } catch (error) {
