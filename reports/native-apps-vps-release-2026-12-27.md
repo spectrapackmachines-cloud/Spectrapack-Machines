@@ -50,3 +50,14 @@ Backups, binaries and earlier images are retained; monitor disk space.
 
 No physical Android device install or Windows Setup replacement was performed
 as part of these checks. OS installation prompts remain in effect.
+
+## Historical data preservation
+
+All original primary keys across the 30 exported tables were checked against
+VPS PostgreSQL. The existing 30-day work-event cleanup had expired 104 original
+audit rows. They were preserved from the original export in the private
+`crm_work_event_archive` table. Cleanup now archives expired audit rows in the
+same transaction. The active report remains limited to 30 days, and expired
+device coordinates are still cleared. Archive access is limited to database
+administrators. This additive database maintenance was applied explicitly after
+a full backup; automatic application deployment does not apply migrations.
