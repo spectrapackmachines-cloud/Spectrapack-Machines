@@ -7,6 +7,16 @@ declare global {
     SpectraCRM?: { state: NativeState; request: (input: NativeRequest) => Promise<{ opened?: boolean; started?:boolean; location?: NativeState['location']; token?:string; enabled?:boolean; update?:DesktopUpdateState }> };
   }
 }
+export async function requestNativeAppUpdate(app: NonNullable<Window['SpectraCRM']>, direct: boolean) {
+  try {
+    return {direct,result:await app.request({type:direct ? 'install_update' : 'check_update'})};
+  } catch (error) {
+    // Android 1.6.1 advertised directUpdate but its web bridge rejected this
+    // action before contacting native code. Its existing updater still works.
+    if (!direct || !(error instanceof Error) || error.message !== 'Unsupported phone action.') throw error;
+    return {direct:false,result:await app.request({type:'check_update'})};
+  }
+}
 export const openNativeContact = async (url: string) => {
   if (!window.SpectraCRM) return false;
   const result = await window.SpectraCRM.request({ type: 'open_external', url });

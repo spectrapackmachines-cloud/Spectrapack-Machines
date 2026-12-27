@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, Download } from 'lucide-react';
-import { type NativeState } from '@/lib/crm-native';
+import { requestNativeAppUpdate, type NativeState } from '@/lib/crm-native';
 import { compareAppVersions, readAppRelease, type AppRelease, type AppPlatform } from '@/lib/app-updates';
 import styles from './LeadOverview.module.css';
 
@@ -88,8 +88,7 @@ export default function MobileAppSettings() {
     if (!app) return;
     setUpdating(true); setMessage('');
     try {
-      const direct = available && app.state.directUpdate;
-      const result = await app.request({type:direct ? 'install_update' : 'check_update'});
+      const {result,direct} = await requestNativeAppUpdate(app,!!(available && app.state.directUpdate));
       if (!result.opened) throw new Error('Could not start the updater. Use the latest official installer below.');
       setMessage(direct
         ? result.started === false ? 'Could not start a new update. Check your connection and retry.'

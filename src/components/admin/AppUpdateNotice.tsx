@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { Download, X } from 'lucide-react';
 import { compareAppVersions, nativeAppIdentity, readAppRelease, type AppRelease } from '@/lib/app-updates';
-import { openNativeContact, type NativeState } from '@/lib/crm-native';
+import { openNativeContact, requestNativeAppUpdate, type NativeState } from '@/lib/crm-native';
 import styles from './AppUpdateNotice.module.css';
 
 export default function AppUpdateNotice() {
@@ -81,9 +81,9 @@ function UpdateNotice({userId}: {userId:string}) {
     try {
       if(window.SpectraCRM) {
         try {
-          const result=await window.SpectraCRM.request({type:direct?'install_update':'check_update'});
+          const {result,direct:usedDirect}=await requestNativeAppUpdate(window.SpectraCRM,direct);
           if(result.opened){
-            if(direct) setMessage(result.started===false?'No new update could be started. Retry when connected.':release.platform==='android'?'The updater is running inside CRM. Tap Install when Android asks.':'CRM will restart when the download is ready. Choose Keep working to pause the restart.');
+            if(usedDirect) setMessage(result.started===false?'No new update could be started. Retry when connected.':release.platform==='android'?'The updater is running inside CRM. Tap Install when Android asks.':'CRM will restart when the download is ready. Choose Keep working to pause the restart.');
             else setMessage('Follow this version’s update prompt. This release enables direct updates inside CRM.');
             return;
           }

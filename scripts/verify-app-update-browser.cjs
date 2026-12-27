@@ -24,15 +24,15 @@ async function main(){
   const origin=`http://127.0.0.1:${server.address().port}`;
   const browser=await chromium.launch({channel:'chrome',headless:true});
   const errors=[],results=[];
-  async function fixture({platform='desktop',version=platform==='desktop'?'1.3.0':'1.5.1',legacy=false,native=true,directUpdate=false,forged=false,offline=false,storageBlocked=false}={}){
+  async function fixture({platform='desktop',version=platform==='desktop'?'1.3.0':'1.5.1',legacy=false,native=true,directUpdate=false,rejectDirect=false,forged=false,offline=false,storageBlocked=false}={}){
     const context=await browser.newContext({viewport:{width:1440,height:1000},userAgent:platform==='browser'?'Mozilla Windows Chrome':`Mozilla ${platform==='desktop'?'SpectraDesktop':'SpectraCRM'}/${version}`});
-    await context.addInitScript(({platform,version,legacy,native,directUpdate,storageBlocked})=>{
+    await context.addInitScript(({platform,version,legacy,native,directUpdate,rejectDirect,storageBlocked})=>{
       window.__session={status:'authenticated',data:{user:{id:'fixture-staff',role:'staff'}}};
       window.__requests=[];window.__opened=[];
       window.open=url=>{window.__opened.push(url);return null;};
-      if(native&&platform!=='browser')window.SpectraCRM={state:{platform,version,directUpdate,deviceId:'fixture-device',foreground:true,notifications:false,location:'off',update:{status:'idle',version:'',percent:0}},request:async input=>{window.__requests.push(input);if(input.type==='check_update'&&legacy)throw Error('Old client');if(input.type==='cancel_update'){window.SpectraCRM.state.update.installRequested=false;window.dispatchEvent(new Event('spectra-native-state'));}return {opened:true};}};
+      if(native&&platform!=='browser')window.SpectraCRM={state:{platform,version,directUpdate,deviceId:'fixture-device',foreground:true,notifications:false,location:'off',update:{status:'idle',version:'',percent:0}},request:async input=>{window.__requests.push(input);if(input.type==='install_update'&&rejectDirect)throw Error('Unsupported phone action.');if(input.type==='check_update'&&legacy)throw Error('Old client');if(input.type==='cancel_update'){window.SpectraCRM.state.update.installRequested=false;window.dispatchEvent(new Event('spectra-native-state'));}return {opened:true};}};
       if(storageBlocked)Object.defineProperty(window,'localStorage',{get(){throw Error('Fixture storage denied');}});
-    },{platform,version,legacy,native,directUpdate,storageBlocked});
+    },{platform,version,legacy,native,directUpdate,rejectDirect,storageBlocked});
     const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource|ERR_FAILED/.test(message.text()))errors.push(message.text());});
     let requests=0;
@@ -96,6 +96,12 @@ async function main(){
     assert.equal((await directPhone.page.evaluate(()=>window.__requests))[0].type,'install_update');
     assert.deepEqual(await directPhone.page.evaluate(()=>window.__opened),[]);await directPhone.context.close();
     results.push('Direct Windows/Android buttons invoke install_update without opening a browser; Keep working cancels the pending restart');
+    const previousPhone=await fixture({platform:'android',version:'1.6.1',directUpdate:true,rejectDirect:true});
+    await previousPhone.notice.waitFor();await previousPhone.page.getByRole('button',{name:'Update now',exact:true}).click();
+    assert.deepEqual((await previousPhone.page.evaluate(()=>window.__requests)).map(input=>input.type),['install_update','check_update']);
+    assert.deepEqual(await previousPhone.page.evaluate(()=>window.__opened),[]);
+    await previousPhone.page.getByRole('status').filter({hasText:'Follow this version'}).waitFor();
+    await previousPhone.context.close();results.push('Android 1.6.1 bridge rejection falls back to its working in-app updater without an external browser');
     assert.deepEqual(errors,[],'No browser runtime or console errors');
     await fs.writeFile(path.join(output,'results.json'),JSON.stringify({at:new Date().toISOString(),results,errors},null,2));
     for(const result of results)console.log('PASS '+result);
