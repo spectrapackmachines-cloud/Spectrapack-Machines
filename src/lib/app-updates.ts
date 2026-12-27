@@ -1,6 +1,10 @@
 export type AppPlatform = 'desktop' | 'android';
 export type AppRelease = { id: string; platform: AppPlatform; versionName: string; versionCode?: number; url: string; sha256: string; notes: string };
 
+export function needsWindowsSetup(state: {platform?:string;directUpdate?:boolean;update?:{status:string}} | undefined): boolean {
+  return state?.platform === 'desktop' && !state.directUpdate && (!state.update || state.update.status === 'manual');
+}
+
 export function compareAppVersions(left: string, right: string): number | null {
   if (![left, right].every(value => /^\d+\.\d+\.\d+$/.test(value))) return null;
   const a = left.split('.').map(Number), b = right.split('.').map(Number);

@@ -61,3 +61,17 @@ same transaction. The active report remains limited to 30 days, and expired
 device coordinates are still cleared. Archive access is limited to database
 administrators. This additive database maintenance was applied explicitly after
 a full backup; automatic application deployment does not apply migrations.
+
+## Legacy Windows launcher correction
+
+An actual Desktop 1.0.0 Portable run reproduced the information-only update
+dialog. Installed 1.4.2 was already present, but the old portable process held
+the single-instance lock. After a profile backup, the old app was quit and its
+launcher archived. The installed shortcut opened 1.4.2 with the existing signed-in
+profile; its actual updater reported that 1.4.2 was up to date.
+
+Clients with no native updater or manual-only update state now open Windows
+Setup directly and explain the one-time switch to the installed shortcut.
+They do not call the old information-only check action. Chrome regression
+coverage reproduces the successful old bridge response that originally hid
+this problem, alongside the direct-update and Android compatibility cases.

@@ -1,8 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, Download } from 'lucide-react';
-import { requestNativeAppUpdate, type NativeState } from '@/lib/crm-native';
-import { compareAppVersions, readAppRelease, type AppRelease, type AppPlatform } from '@/lib/app-updates';
+import { openNativeContact, requestNativeAppUpdate, type NativeState } from '@/lib/crm-native';
+import { compareAppVersions, needsWindowsSetup, readAppRelease, type AppRelease, type AppPlatform } from '@/lib/app-updates';
 import styles from './LeadOverview.module.css';
 
 export async function disablePhoneAlerts() {
@@ -83,11 +83,19 @@ export default function MobileAppSettings() {
   const desktop = native?.platform === 'desktop';
   const latest = releases[desktop ? 'desktop' : 'android'];
   const available = !!native && !!latest && compareAppVersions(native.version,latest.versionName) === -1;
+  const setupRequired = needsWindowsSetup(native);
   const update = async () => {
     const app = window.SpectraCRM;
     if (!app) return;
     setUpdating(true); setMessage('');
     try {
+      if(setupRequired && latest) {
+        let opened=false;
+        try {opened=await openNativeContact(latest.url);}catch {}
+        if(!opened)window.open(latest.url,'_blank','noopener,noreferrer');
+        setMessage('Install Windows Setup once, quit the old portable app, then open the Spectra CRM shortcut. Your saved login stays in place.');
+        return;
+      }
       const {result,direct} = await requestNativeAppUpdate(app,!!(available && app.state.directUpdate));
       if (!result.opened) throw new Error('Could not start the updater. Use the latest official installer below.');
       setMessage(direct
@@ -102,12 +110,12 @@ export default function MobileAppSettings() {
     <h3>{desktop ? 'Windows alerts & app updates' : 'Phone alerts & app updates'}</h3>
     {native ? <>
       <p>App version {native.version}{available ? ` · Update ${latest?.versionName} is ready` : ''}. Your login and CRM data stay saved.</p>
-      {desktop && <p>Keep CRM running in the system tray for alerts. Update now downloads, installs and reopens the installed Windows app.</p>}
+      {desktop && <p>{setupRequired ? 'This older or portable app needs Windows Setup once. Quit it after installation and open the Spectra CRM shortcut.' : 'Keep CRM running in the system tray for alerts. Update now downloads, installs and reopens the installed Windows app.'}</p>}
       {!desktop && <p>Updates download inside CRM. Android requires its Install confirmation and may ask for install permission once.</p>}
       {native.update?.status === 'downloading' && <div role="status"><p>Downloading: {native.update.percent}%</p><progress aria-label="Windows update download" value={native.update.percent} max={100}/></div>}
       <div className={styles.shareActions}>
         <button className={styles.action} disabled={busy} onClick={() => void (enabled ? disablePhoneAlerts().then(() => {setEnabled(false);setMessage('Alerts paused on this device.');}) : enable()).catch(error => setMessage(error instanceof Error ? error.message : 'Could not change alerts.'))}><Bell size={16}/>{busy ? 'Connecting…' : enabled ? 'Pause alerts' : 'Enable alerts'}</button>
-        <button className={styles.action} disabled={updating || !!native.update?.installRequested} onClick={() => void update()}><Download size={16}/>{updating || native.update?.installRequested ? 'Updating…' : available ? desktop ? 'Update and restart' : 'Update now' : 'Check for app update'}</button>
+        <button className={styles.action} disabled={updating || !!native.update?.installRequested} onClick={() => void update()}><Download size={16}/>{updating || native.update?.installRequested ? 'Updating…' : setupRequired ? 'Download Windows Setup' : available ? desktop ? 'Update and restart' : 'Update now' : 'Check for app update'}</button>
         <button className={styles.action} onClick={() => void window.SpectraCRM?.request({type:'test_alarm'}).catch(() => setMessage('Allow notifications and install the latest app to test alarm sound.'))}><Bell size={16}/>Test follow-up alarm</button>
       </div>
       {available && !native.directUpdate && <p>Install the latest version once to enable direct in-app updates.</p>}

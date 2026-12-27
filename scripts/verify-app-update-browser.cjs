@@ -24,15 +24,16 @@ async function main(){
   const origin=`http://127.0.0.1:${server.address().port}`;
   const browser=await chromium.launch({channel:'chrome',headless:true});
   const errors=[],results=[];
-  async function fixture({platform='desktop',version=platform==='desktop'?'1.3.0':'1.5.1',legacy=false,native=true,directUpdate=false,rejectDirect=false,forged=false,offline=false,storageBlocked=false}={}){
+  async function fixture({platform='desktop',version=platform==='desktop'?'1.3.0':'1.5.1',legacy=false,native=true,directUpdate=false,infoOnly=false,rejectDirect=false,forged=false,offline=false,storageBlocked=false}={}){
     const context=await browser.newContext({viewport:{width:1440,height:1000},userAgent:platform==='browser'?'Mozilla Windows Chrome':`Mozilla ${platform==='desktop'?'SpectraDesktop':'SpectraCRM'}/${version}`});
-    await context.addInitScript(({platform,version,legacy,native,directUpdate,rejectDirect,storageBlocked})=>{
+    await context.addInitScript(({platform,version,legacy,native,directUpdate,infoOnly,rejectDirect,storageBlocked})=>{
       window.__session={status:'authenticated',data:{user:{id:'fixture-staff',role:'staff'}}};
       window.__requests=[];window.__opened=[];
       window.open=url=>{window.__opened.push(url);return null;};
       if(native&&platform!=='browser')window.SpectraCRM={state:{platform,version,directUpdate,deviceId:'fixture-device',foreground:true,notifications:false,location:'off',update:{status:'idle',version:'',percent:0}},request:async input=>{window.__requests.push(input);if(input.type==='install_update'&&rejectDirect)throw Error('Unsupported phone action.');if(input.type==='check_update'&&legacy)throw Error('Old client');if(input.type==='cancel_update'){window.SpectraCRM.state.update.installRequested=false;window.dispatchEvent(new Event('spectra-native-state'));}return {opened:true};}};
+      if(infoOnly && window.SpectraCRM)delete window.SpectraCRM.state.update;
       if(storageBlocked)Object.defineProperty(window,'localStorage',{get(){throw Error('Fixture storage denied');}});
-    },{platform,version,legacy,native,directUpdate,rejectDirect,storageBlocked});
+    },{platform,version,legacy,native,directUpdate,infoOnly,rejectDirect,storageBlocked});
     const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
     page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource|ERR_FAILED/.test(message.text()))errors.push(message.text());});
     let requests=0;
@@ -68,6 +69,14 @@ async function main(){
     await old.page.waitForFunction(()=>window.__requests.length===2);
     const oldRequests=await old.page.evaluate(()=>window.__requests);assert.equal(oldRequests[1].type,'open_external');assert.equal(oldRequests[1].url,manifests.desktop.url);await old.context.close();
     results.push('Older Windows clients: official Setup fallback through their existing bridge');
+
+    const portable=await fixture({version:'1.0.0',infoOnly:true});await portable.notice.waitFor();
+    const setup=portable.page.getByRole('button',{name:'Download Windows Setup',exact:true});await setup.click();
+    assert.deepEqual((await portable.page.evaluate(()=>window.__requests)).map(input=>input.type),['open_external']);
+    assert.equal((await portable.page.evaluate(()=>window.__requests))[0].url,manifests.desktop.url);
+    assert.equal(await setup.isEnabled(),true);
+    await portable.page.getByRole('status').filter({hasText:'Quit the old portable app'}).waitFor();
+    await portable.context.close();results.push('Windows 1.0.0 opens the Setup directly instead of waiting on its informational check_update dialog');
 
     const android=await fixture({platform:'android'});await android.notice.waitFor();
     assert.equal(await android.page.getByRole('link',{name:'Download Android APK directly'}).getAttribute('href'),manifests.android.url);

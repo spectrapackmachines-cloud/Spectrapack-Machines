@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
 import { Download, X } from 'lucide-react';
-import { compareAppVersions, nativeAppIdentity, readAppRelease, type AppRelease } from '@/lib/app-updates';
+import { compareAppVersions, nativeAppIdentity, needsWindowsSetup, readAppRelease, type AppRelease } from '@/lib/app-updates';
 import { openNativeContact, requestNativeAppUpdate, type NativeState } from '@/lib/crm-native';
 import styles from './AppUpdateNotice.module.css';
 
@@ -67,6 +67,7 @@ function UpdateNotice({userId}: {userId:string}) {
   const ready = release.platform === 'desktop' && native?.update?.status === 'downloaded';
   const downloading = release.platform === 'desktop' && native?.update?.status === 'downloading';
   const direct = !!native?.directUpdate;
+  const setupRequired = needsWindowsSetup(native || identity || undefined);
   const installing = !!native?.update?.installRequested;
   const later = async () => {
     if(installing && window.SpectraCRM) {
@@ -79,6 +80,13 @@ function UpdateNotice({userId}: {userId:string}) {
   const update = async () => {
     setBusy(true);setMessage('');
     try {
+      if(setupRequired) {
+        let opened=false;
+        try {opened=await openNativeContact(release.url);}catch {}
+        if(!opened)window.open(release.url,'_blank','noopener,noreferrer');
+        setMessage('Download and install Windows Setup once. Quit the old portable app, then open the Spectra CRM shortcut. Future updates install inside that app.');
+        return;
+      }
       if(window.SpectraCRM) {
         try {
           const {result,direct:usedDirect}=await requestNativeAppUpdate(window.SpectraCRM,direct);
@@ -100,9 +108,10 @@ function UpdateNotice({userId}: {userId:string}) {
     <p className={styles.eyebrow}>{release.platform==='desktop'?'WINDOWS APP':'ANDROID APP'} UPDATE</p>
     <h2 id="app-update-title">Spectra CRM {release.versionName} is ready</h2>
     <p id="app-update-description">Update from {identity.version} for the latest CRM and in-app updates. Your login and CRM data stay saved.</p>
+    {setupRequired && <p>This older or portable app needs Windows Setup once. Quit it after installation and open the Spectra CRM shortcut.</p>}
     {direct && <p>{release.platform==='desktop'?'Save your work first. CRM will download the update and restart automatically.':'The update downloads inside CRM. Android will ask you to confirm Install.'}</p>}
     {downloading && <div role="status"><p>Downloading: {native?.update?.percent||0}%</p><progress aria-label="App update download" max={100} value={native?.update?.percent||0}/></div>}
-    <div className={styles.actions}><button type="button" className={styles.primary} disabled={busy||downloading&&(!direct||installing)} onClick={()=>void update()}><Download size={17}/>{busy?'Starting update…':installing?'Updating…':downloading?(direct?'Install when ready':'Downloading…'):ready?'Restart and install':direct&&release.platform==='desktop'?'Update and restart':'Update now'}</button><button type="button" onClick={()=>void later()}>{installing?'Keep working':'Remind me later'}</button></div>
+    <div className={styles.actions}><button type="button" className={styles.primary} disabled={busy||downloading&&(!direct||installing)} onClick={()=>void update()}><Download size={17}/>{busy?'Starting update…':setupRequired?'Download Windows Setup':installing?'Updating…':downloading?(direct?'Install when ready':'Downloading…'):ready?'Restart and install':direct&&release.platform==='desktop'?'Update and restart':'Update now'}</button><button type="button" onClick={()=>void later()}>{installing?'Keep working':'Remind me later'}</button></div>
     <a className={styles.download} href={release.url} target="_blank" rel="noopener noreferrer">Download {release.platform==='desktop'?'Windows Setup':'Android APK'} directly</a>
     {message && <p role="status">{message}</p>}
   </aside>;
