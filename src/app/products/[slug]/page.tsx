@@ -17,6 +17,10 @@ import { machineProductDescription, machineProductModifiedAt, plainProductText }
 import { machineResources } from '@/lib/machine-resources';
 import { machinePriceGuidance, machinePriceOffers, formatMachinePrice, machinePriceSummary } from '@/lib/machine-price-guidance';
 import styles from './page.module.css';
+import MachineOperation from '@/components/machines/MachineOperation';
+import { machineOperation } from '@/lib/machine-operation';
+import { machineVideo, machineVideoSchema, machineVideoMimeType } from '@/lib/machine-videos';
+import { machineModelIdentifier } from '@/lib/machine-experience';
 
 interface Props {
   params: { slug: string };
@@ -33,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug(params.slug, { publishedOnly: true });
   if (!product) return {};
   const description = machineProductDescription(product);
+  const video = machineVideo(product.slug);
   return completePageMetadata({
     title: { absolute: buildAbsoluteSeoTitle(product.seoTitle, product.title) },
     description,
@@ -46,6 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       locale: 'en_IN',
       siteName: COMPANY_INFO.name,
       images: product.image ? [{ url: product.image, alt: product.imageAlt || product.title }] : [],
+      videos: video ? [{ url: new URL(video.src, COMPANY_INFO.website).href, type: machineVideoMimeType(video) }] : undefined,
     },
     twitter: {
       card: 'summary_large_image',
@@ -73,6 +79,8 @@ export default async function ProductPage({ params }: Props) {
   const machineGuides = blogsForProduct(publicBlogs, product, products).slice(0, 4);
   const categorySlug = product.categorySlug || categoryToSlug(product.category);
   const productUrl = `${COMPANY_INFO.website}/products/${product.slug}`;
+  const video = machineVideo(product.slug);
+  const videoSchema = machineVideoSchema(product.slug, COMPANY_INFO.website);
 
   const structuredData = [
     {
@@ -88,6 +96,7 @@ export default async function ProductPage({ params }: Props) {
       breadcrumb: { '@id': `${productUrl}#breadcrumb` },
       publisher: { '@id': `${COMPANY_INFO.website}/#organization` },
       relatedLink: resources.map(resource => resource.url),
+      video: videoSchema ? { '@id': videoSchema['@id'] } : undefined,
     },
     {
       '@context': 'https://schema.org',
@@ -111,8 +120,8 @@ export default async function ProductPage({ params }: Props) {
       name: product.title,
       description: plainProductText(product.shortDesc),
       image: product.image ? new URL(product.image, COMPANY_INFO.website).href : undefined,
-      sku: product.modelNo || undefined,
-      model: product.modelNo && product.modelNo !== 'Catalog Range' ? product.modelNo : undefined,
+      sku: machineModelIdentifier(product.modelNo),
+      model: machineModelIdentifier(product.modelNo),
       url: productUrl,
       mainEntityOfPage: { '@type': 'WebPage', '@id': productUrl },
       offers: machinePriceOffers(pricing, productUrl),
@@ -123,21 +132,19 @@ export default async function ProductPage({ params }: Props) {
       brand: { '@type': 'Brand', name: COMPANY_INFO.name },
       manufacturer: { '@type': 'Organization', '@id': `${COMPANY_INFO.website}/#organization`, name: COMPANY_INFO.name, url: COMPANY_INFO.website },
     },
-    ...(product.faqs.length ? [{
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: product.faqs.map((faq) => ({
-        '@type': 'Question',
-        name: plainProductText(faq.q),
-        acceptedAnswer: { '@type': 'Answer', text: plainProductText(faq.a) },
-      })),
-    }] : []),
+    ...(videoSchema ? [videoSchema] : []),
   ];
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-      <ProductPageClient product={product} allProducts={products} pricing={pricing} />
+      <ProductPageClient
+        product={product}
+        allProducts={products}
+        pricing={pricing}
+        video={video}
+        operationContent={machineOperation(product.slug) ? <MachineOperation slug={product.slug} title={product.title} /> : undefined}
+      />
       <SolutionLinks productSlug={product.slug} />
       <section id="machine-buying-guide" className="section section-alt" aria-labelledby="machine-buying-heading"><div className="container">
         <h2 id="machine-buying-heading">{product.title}: price and selection guide</h2>

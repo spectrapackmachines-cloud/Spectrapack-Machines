@@ -1,0 +1,151 @@
+.figure {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.screen {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  overflow: hidden;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--brand-soft);
+}
+
+.screen.videoScreen {
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.videoScreen::before { display: none; }
+
+.screen::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background-image: linear-gradient(var(--surface-border) 1px, transparent 1px), linear-gradient(90deg, var(--surface-border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.35;
+}
+
+.poster {
+  object-fit: contain;
+  padding: 3rem 1rem 1.25rem;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
+.video:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.brand {
+  position: absolute;
+  left: 1rem;
+  bottom: 3.5rem;
+  width: clamp(120px, 14vw, 180px);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.figure[data-machine-media='product-image'] .brand {
+  bottom: 0.75rem;
+  width: clamp(96px, 12vw, 160px);
+}
+
+.label {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.caption {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+
+.caption > :first-child {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.empty {
+  display: grid;
+  min-height: 240px;
+  height: 100%;
+  align-content: center;
+  padding: 4rem 1.5rem;
+  color: var(--primary);
+  text-align: center;
+}
+
+.compact {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.compact .screen {
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+}
+
+.compact .videoScreen {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.compact .caption {
+  position: absolute;
+  bottom: -1.75rem;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .screen { aspect-ratio: 4 / 3; }
+  .poster { padding: 2.25rem 0.5rem 0.5rem; }
+  .brand { left: 0.75rem; bottom: 3rem; }
+  .label { top: 0.75rem; left: 0.75rem; font-size: 0.6rem; }
+}

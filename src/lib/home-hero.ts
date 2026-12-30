@@ -33,6 +33,10 @@ export type HeroCarouselSlide = {
   quoteHref: string;
   highlights: string[];
   sourceType: 'default' | 'custom';
+  machineSlug?: string;
+  modelNo?: string;
+  productionSpec?: string;
+  referenceImage?: string;
 };
 
 type HeroSlideBaseOverride = {

@@ -1,5 +1,7 @@
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
+import MachineMedia from '@/components/machines/MachineMedia';
+import { machineIllustration } from '@/lib/machine-videos';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -274,34 +276,45 @@ export default async function ProductCategoryPage({ params }: Props) {
             </div>
           ) : (
             <div className={styles.productGrid}>
-              {activeCategory.items.map((product, index) => (
-                <AnimatedSection key={product.slug} delay={index * 0.05}>
-                  <Link href={`/products/${product.slug}`} className={styles.productCard}>
-                    <div className={styles.productImageWrap}>
-                      {product.image ? (
-                        <Image
-                          src={product.image}
-                          alt={product.imageAlt}
-                          fill
-                          className={styles.productImage}
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        />
-                      ) : (
-                        <div className={styles.imagePlaceholder}>Image managed from admin</div>
-                      )}
-                      <div className={styles.productCategory}>{product.category}</div>
+              {activeCategory.items.map((product, index) => {
+                const illustration = machineIllustration(product.slug);
+                return (
+                  <AnimatedSection key={product.slug} delay={index * 0.05}>
+                    <div className={styles.productCard}>
+                      {illustration ? (
+                        <MachineMedia title={product.title} image={product.image} video={illustration} autoPlay compact />
+                        ) : null}
+                          <Link href={`/products/${product.slug}`}>
+                          {!illustration && (
+                          <div className={styles.productImageWrap}>
+                            {product.image ? (
+                              <Image
+                                src={product.image}
+                                alt={product.imageAlt}
+                                fill
+                                className={styles.productImage}
+                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                              />
+                            ) : (
+                              <div className={styles.imagePlaceholder}>Image managed from admin</div>
+                          )}
+                          <div className={styles.productCategory}>{product.category}</div>
+                        </div>
+                        )}
+                        <div className={styles.productInfo}>
+                          {illustration && <span>AI-generated illustration</span>}
+                          <span className={styles.productModel}>{product.modelNo}</span>
+                          <h3 className={styles.productName}>{product.title}</h3>
+                          <p className={styles.productDesc}>{product.shortDesc}</p>
+                          <span className={styles.productLink}>
+                            View Details <ArrowRight size={14} />
+                          </span>
+                      </div>
+                      </Link>
                     </div>
-                    <div className={styles.productInfo}>
-                      <span className={styles.productModel}>{product.modelNo}</span>
-                      <h3 className={styles.productName}>{product.title}</h3>
-                      <p className={styles.productDesc}>{product.shortDesc}</p>
-                      <span className={styles.productLink}>
-                        View Details <ArrowRight size={14} />
-                      </span>
-                    </div>
-                  </Link>
-                </AnimatedSection>
-              ))}
+                  </AnimatedSection>
+                );
+              })}
             </div>
           )}
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { categoryToSlug } from '@/lib/categories';
 import { ProductData, COMPANY_INFO } from '@/lib/data';
@@ -14,6 +14,8 @@ import { CheckCircle, ChevronDown, ArrowRight, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import styles from './page.module.css';
 import { machinePriceSummary, type MachinePriceGuidance } from '@/lib/machine-price-guidance';
+import MachineMedia from '@/components/machines/MachineMedia';
+import { machineIllustration, type MachineVideo } from '@/lib/machine-videos';
 
 function renderDescription(text: string) {
   return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => (
@@ -27,11 +29,16 @@ export default function ProductPageClient({
   product,
   allProducts,
   pricing,
+  video,
+  operationContent,
 }: {
   product: ProductData;
   allProducts: ProductData[];
   pricing?: MachinePriceGuidance;
+  video?: MachineVideo;
+  operationContent?: ReactNode;
 }) {
+  const illustration = machineIllustration(product.slug);
   const categoryHref = `/products/category/${product.categorySlug || categoryToSlug(product.category)}`;
   const [form, setForm] = useState({
     name: '',
@@ -143,12 +150,19 @@ export default function ProductPageClient({
                 </div>
                 <h1 className={styles.heroTitle}>{product.title}</h1>
                 <p className={styles.heroLead}>{product.shortDesc}</p>
+              </div>
+              <div className={illustration ? `${styles.heroImage} ${styles.videoShowcase}` : styles.heroImage}>
+                <MachineMedia title={product.title} image={product.image} imageAlt={product.imageAlt} video={illustration ?? video} priority autoPlay />
+                {product.slug === 'semi-automatic-web-sealer-with-shrink-tunnel' && <p style={{ fontSize: '.8125rem', lineHeight: 1.6, color: 'var(--text-secondary)', marginTop: '.75rem' }}>The <a href="/catalog/spectra-pack-machines-catalog.pdf#page=3">page 3 catalogue configuration ({product.modelNo})</a> differs visually from this product-reference photo. Confirm the exact sealer, tunnel and included assembly in the quotation; the two configurations are not verified as identical.</p>}
+              </div>
+              <div className={styles.heroText}>
                 <p className={styles.heroDesc}>{renderDescription(product.description)}</p>
                 {pricing && <div className={styles.priceSummary}>
                   <strong>{machinePriceSummary(pricing)}</strong>
                   <span>{pricing.scope === 'components' ? 'See separate station guide prices and complete-system scope below.' : 'Indicative price. Confirm the selected configuration and charges in the quotation.'}</span>
                 </div>}
                 <nav className={styles.detailLinks} aria-label="Product information">
+                  {operationContent && <a href="#machine-operation">How it works</a>}
                   <a href="#technical-specifications">Technical specifications</a>
                   <a href="#machine-requirements">Installation requirements</a>
                   <a href="#machine-buying-guide">Price guide</a>
@@ -165,26 +179,12 @@ export default function ProductPageClient({
                   </Link>
                 </div>
               </div>
-              <div className={styles.heroImage}>
-                <div className={styles.imageCard}>
-                  {product.image ? (
-                    <Image
-                      src={product.image}
-                      alt={product.imageAlt}
-                      fill
-                      className={styles.heroProductImage}
-                      sizes="(max-width: 768px) 100vw, 40vw"
-                      priority
-                    />
-                  ) : (
-                    <div className={styles.imagePlaceholder}>Image managed from admin</div>
-                  )}
-                </div>
-              </div>
             </div>
           </AnimatedSection>
         </div>
       </section>
+
+      {operationContent}
 
       {/* Features */}
       <section className="section">

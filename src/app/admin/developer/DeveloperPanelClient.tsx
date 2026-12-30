@@ -32,6 +32,7 @@ import styles from './page.module.css';
 import WorkforcePanel from './WorkforcePanel';
 import GrowthOverview from './GrowthOverview';
 import LiveGrowthPanel from './LiveGrowthPanel';
+import AdminAccounts from './AdminAccounts';
 import StaffPasswords from './StaffPasswords';
 import OperationsCentre from '@/components/admin/OperationsCentre';
 
@@ -204,6 +205,7 @@ export default function DeveloperPanelClient({ initialData }: DeveloperPanelClie
       <LiveGrowthPanel />
       <details className={styles.savedReports}><summary>Saved reports, billing snapshots & AI audit</summary><GrowthOverview data={data.growth} onRefresh={refresh}/></details>
       <WorkforcePanel />
+      <AdminAccounts />
       <StaffPasswords />
 
       {data.access.fallbackWarning && (

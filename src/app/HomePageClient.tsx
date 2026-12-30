@@ -1,8 +1,11 @@
 'use client';
 
 import PhoneField from '@/components/forms/PhoneField';
+import QuoteDialog from '@/components/forms/QuoteDialog';
 import SpamShieldFields from '@/components/forms/SpamShieldFields';
 import CategoryHeroCarousel from '@/components/home/CategoryHeroCarousel';
+import CategoryMachineCards from '@/components/home/CategoryMachineCards';
+import { buildMachineVideoSlides } from '@/lib/machine-videos';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import Counter from '@/components/ui/Counter';
 import type { CategoryRecord } from '@/lib/cms';
@@ -26,7 +29,6 @@ import {
   resolveHeroSlidesForDisplay,
   type HeroCarouselSettings,
 } from '@/lib/home-hero';
-import { shouldBypassNextImageOptimization } from '@/lib/image-utils';
 import { createSpamShieldPayload } from '@/lib/spam-shield';
 import { getAttributionPayload } from '@/lib/attribution';
 import { trackAnalyticsEvent } from '@/lib/analytics';
@@ -34,7 +36,6 @@ import {
   ArrowRight,
   Award,
   ChevronDown,
-  ChevronUp,
   Clock,
   Factory,
   MapPin,
@@ -49,7 +50,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import styles from './page.module.css';
 
 const LEAD_MAGNET_POINTS = [
@@ -67,8 +68,6 @@ const MACHINE_INTEREST_OPTIONS = [
   'Conveyor System',
   'Other Packaging Machine',
 ] as const;
-
-const LEAD_POPUP_STORAGE_KEY = 'spectra-homepage-lead-popup';
 
 type LeadPopupForm = {
   name: string;
@@ -101,7 +100,6 @@ export default function HomePageClient({
   initialCategories,
   initialHeroSettings,
 }: HomePageClientProps) {
-  const [activeFaq, setActiveFaq] = useState<number | null>(null);
   const [showLeadPopup, setShowLeadPopup] = useState(false);
   const [leadForm, setLeadForm] = useState<LeadPopupForm>(createInitialLeadForm);
   const [leadSpamShield, setLeadSpamShield] = useState(createSpamShieldPayload);
@@ -111,35 +109,15 @@ export default function HomePageClient({
   const primaryPhone = COMPANY_INFO.phone[0].replace(/\s+/g, '');
   const productGroups = groupProductsByCategory(initialProducts);
   const categoryCards = buildCategoryCards(productGroups, initialCategories);
-  const heroSlides = resolveHeroSlidesForDisplay(
-    buildHeroSlides(productGroups, categoryCards, initialHeroSettings),
+  const heroSlides = buildMachineVideoSlides(
+    initialProducts,
+    resolveHeroSlidesForDisplay(buildHeroSlides(productGroups, categoryCards, initialHeroSettings)),
   );
   const leadPhoneError = leadForm.phoneNumber
     ? getPhoneValidationMessage(leadForm.phoneCountry, leadForm.phoneNumber)
     : '';
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const popupState = window.localStorage.getItem(LEAD_POPUP_STORAGE_KEY);
-    if (popupState === 'dismissed' || popupState === 'submitted') {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      setShowLeadPopup(true);
-    }, 6500);
-
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const closeLeadPopup = (reason: 'dismissed' | 'submitted' = 'dismissed') => {
-    setShowLeadPopup(false);
-
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(LEAD_POPUP_STORAGE_KEY, reason);
-    }
-  };
+  const closeLeadPopup = () => setShowLeadPopup(false);
 
   const updateLeadForm = <K extends keyof LeadPopupForm>(
     field: K,
@@ -217,7 +195,7 @@ export default function HomePageClient({
         setLeadErrorMessage('');
 
         window.setTimeout(() => {
-          closeLeadPopup('submitted');
+          closeLeadPopup();
         }, 1800);
       } else {
         setLeadStatus('error');
@@ -242,7 +220,9 @@ export default function HomePageClient({
           <AnimatedSection>
             <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
               <span className="section-label">Our Products</span>
-              <h1 className="section-title">Packaging Machine Manufacturer in India</h1>
+              {heroSlides.length
+                ? <h2 className="section-title">Find the right packaging machine</h2>
+                : <h1 className="section-title">Packaging machine manufacturer in India</h1>}
               <p className="section-subtitle" style={{ margin: '0 auto' }}>
                 Spectra Pack Machines manufactures packaging equipment in Vasai, Maharashtra.
                 Compare shrink wrapping machines, band sealers, vacuum packing machines, liquid filling
@@ -259,18 +239,20 @@ export default function HomePageClient({
                   marginTop: '1.5rem',
                 }}
               >
-                <Link
-                  href="/contact"
+                <button
+                  type="button"
                   className="btn btn-primary"
-                  onClick={() =>
+                  onClick={() => {
+                    setLeadSpamShield(createSpamShieldPayload());
+                    setShowLeadPopup(true);
                     trackAnalyticsEvent('quotation_form_started', {
                       surface: 'homepage-hero-quote',
                       metadata: { cta_label: 'Get a machine quote' },
-                    })
-                  }
+                    });
+                  }}
                 >
                   Get a machine quote
-                </Link>
+                </button>
                 <p style={{ margin: 0, maxWidth: '38rem' }}>
                   Team industry experience since 2001; business established 2025 | Shrink wrapping, sealing, vacuum
                   packaging and conveyors | Commissioning and after-sales support
@@ -279,45 +261,7 @@ export default function HomePageClient({
             </div>
           </AnimatedSection>
 
-          <div className={styles.categorySpotlightGrid}>
-            {categoryCards.map((category, groupIndex) => {
-              const categoryHref = `/products/category/${category.slug}`;
-              return (
-                <AnimatedSection key={`${category.slug}-spotlight`} delay={groupIndex * 0.04} depth>
-                  <Link href={categoryHref} className={styles.categorySpotlightCard}>
-                    <div className={styles.categorySpotlightVisual}>
-                      <div className={styles.categorySpotlightGlow} />
-                      {category.image ? (
-                        <Image
-                          src={category.image}
-                          alt={`${category.name} category`}
-                          fill
-                          className={styles.categorySpotlightImage}
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                          unoptimized={shouldBypassNextImageOptimization(category.image)}
-                        />
-                      ) : (
-                        <div className={styles.categorySpotlightPlaceholder}>
-                          Image managed from admin
-                        </div>
-                      )}
-                    </div>
-                    <div className={styles.categorySpotlightContent}>
-                      <span className={styles.categorySpotlightEyebrow}>{category.accent}</span>
-                      <h3 className={styles.categorySpotlightTitle}>{category.name}</h3>
-                      <p className={styles.categorySpotlightDesc}>{category.description}</p>
-                      <span className={styles.categorySpotlightMeta}>
-                        {category.machineCount} {category.machineCount === 1 ? 'Machine' : 'Machines'}
-                      </span>
-                      <span className={styles.categorySpotlightAction}>
-                        View Category <ArrowRight size={14} />
-                      </span>
-                    </div>
-                  </Link>
-                </AnimatedSection>
-              );
-            })}
-          </div>
+          <CategoryMachineCards categories={categoryCards} products={initialProducts} />
         </div>
       </section>
 
@@ -601,18 +545,14 @@ export default function HomePageClient({
 
           <div className={styles.faqList}>
             {FAQS.map((faq, i) => (
-              <AnimatedSection key={faq.q} delay={i * 0.05}>
-                <div className={`${styles.faqItem} ${activeFaq === i ? styles.faqItemActive : ''}`}>
-                  <button
-                    className={styles.faqQuestion}
-                    onClick={() => setActiveFaq(activeFaq === i ? null : i)}
-                    type="button"
-                  >
+              <AnimatedSection key={faq.q} delay={i * 0.05} initialVisible>
+                <details className={styles.faqItem}>
+                  <summary className={styles.faqQuestion}>
                     <span>{faq.q}</span>
-                    {activeFaq === i ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                  </button>
-                  {activeFaq === i && <div className={styles.faqAnswer}>{faq.a}</div>}
-                </div>
+                    <ChevronDown size={20} aria-hidden="true" />
+                  </summary>
+                  <div className={styles.faqAnswer}><p>{faq.a}</p></div>
+                </details>
               </AnimatedSection>
             ))}
           </div>
@@ -642,8 +582,8 @@ export default function HomePageClient({
       </section>
 
       {showLeadPopup && (
-        <div className={styles.leadPopupOverlay} onClick={() => closeLeadPopup()}>
-          <div className={styles.leadPopup} onClick={(event) => event.stopPropagation()}>
+        <QuoteDialog onClose={closeLeadPopup}>
+          <div className={styles.leadPopup}>
             <button
               className={styles.leadPopupClose}
               onClick={() => closeLeadPopup()}
@@ -654,8 +594,8 @@ export default function HomePageClient({
             </button>
 
             <div className={styles.leadPopupIntro}>
-              <span className={styles.leadPopupBadge}>Free Quote Magnet</span>
-              <h3>Get pricing guidance, a machine shortlist, and a fast callback.</h3>
+              <span className={styles.leadPopupBadge}>Talk to our team</span>
+              <h2 id="quote-dialog-heading">Find the right machine for your product.</h2>
               <p>
                 Share your machine type and requirement. We will recommend the right Spectra Pack setup for
                 your line and get back to you quickly.
@@ -760,7 +700,7 @@ export default function HomePageClient({
               {leadStatus === 'error' && <p className={styles.leadError}>{leadErrorMessage || 'Please complete required details or retry.'}</p>}
             </form>
           </div>
-        </div>
+        </QuoteDialog>
       )}
     </>
   );
