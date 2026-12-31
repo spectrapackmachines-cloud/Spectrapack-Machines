@@ -113,20 +113,22 @@ test('reviewed clips preserve provider metadata without a visible video caption'
   }
 });
 
-test('all original destinations survive and vertical sealer and feeder follow the first 29 slides', () => {
+test('homepage excludes the standalone web sealer and shrink tunnel and preserves remaining order', () => {
   const snapshot = JSON.parse(fs.readFileSync('tests/fixtures/hero-catalogue-2026-12-30.json', 'utf8'));
   const configured = snapshot.originalSlides.map(slide => ({ ...slide, accent: '', subtitle: '', description: '**Original** catalogue reference', imageAlt: slide.title, quoteHref: '/contact', highlights: [], machineCount: 1 }));
   const media = mediaWith(undefined);
   const slides = media.buildMachineVideoSlides(snapshot.products, configured);
-  assert.equal(slides.length, 31);
-  assert.equal(new Set(slides.map(slide => slide.id)).size, 31);
+  assert.equal(slides.length, 29);
+  assert.equal(new Set(slides.map(slide => slide.id)).size, 29);
   assert.deepEqual(slides.slice(0, 4).map(slide => slide.machineSlug), ['automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel', 'fully-automatic-l-sealer-with-shrink-tunnel-machine', 'l-sealer-with-shrink-tunnel-machine']);
   assert.equal(slides[4].id, 'featured-atta-packaging-line');
   const priorityLinks = new Set(slides.slice(0, 4).map(slide => slide.detailHref));
-  assert.deepEqual(slides.slice(5, -6).map(slide => slide.id), configured
+  const retained = configured.filter(slide => slide.id !== 'web-sealer-machines');
+  assert(!slides.some(slide => ['web-sealer-machines', 'machine-video-shrink-tunnel-machine'].includes(slide.id)));
+  assert.deepEqual(slides.slice(5, -5).map(slide => slide.id), retained
     .filter(slide => slide.id !== 'featured-atta-packaging-line' && !priorityLinks.has(slide.detailHref))
     .map(slide => slide.id));
-  for (const original of configured) assert(slides.some(slide => slide.detailHref === original.detailHref), `Original machine destination missing: ${original.id}`);
+  for (const original of retained) assert(slides.some(slide => slide.detailHref === original.detailHref), `Original machine destination missing: ${original.id}`);
   assert.equal(slides[2].detailHref, '/products/automatic-l-sealer-spalst-303');
   const lCard = media.categoryMachinePreview({ slug: 'l-sealer-with-shrink-tunnel' }, snapshot.products);
   assert.equal(lCard.machineSlug, slides[2].machineSlug);
@@ -134,7 +136,7 @@ test('all original destinations survive and vertical sealer and feeder follow th
   assert.equal(slides[0].productionSpec, 'Catalogue capacity: 10\u201312 boxes/min');
   assert.equal(slides[1].productionSpec, 'Catalogue capacity: 5 boxes/min');
   assert(slides.every(slide => !/[*_`]/.test(slide.description)), 'Descriptions must be plain text');
-  assert.deepEqual(slides.slice(-6, -3).map(slide => slide.machineSlug), ['shrink-tunnel-machine', 'flexible-roller-conveyor', 'modular-belt-conveyor']);
+  assert.deepEqual(slides.slice(-5, -3).map(slide => slide.machineSlug), ['flexible-roller-conveyor', 'modular-belt-conveyor']);
   assert.deepEqual(slides.slice(-3).map(slide => slide.machineSlug), [
     'carton-stretch-wrapping-machine', 'vertical-band-sealer-machine-indian-model', media.augerFeeder.slug,
   ]);

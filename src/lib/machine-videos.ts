@@ -260,7 +260,9 @@ export function buildMachineVideoSlides(
   };
   const first = chosen.map((product) => toSlide(product, true));
   const firstLinks = new Set(first.map((slide) => slide.detailHref));
-  const originals = configuredSlides.filter((slide) => !firstLinks.has(slide.detailHref)).map((slide) => {
+  const originals = configuredSlides.filter((slide) =>
+    slide.id !== 'web-sealer-machines' && !firstLinks.has(slide.detailHref)
+  ).map((slide) => {
     if (slide.id === pasteFiller.slug || slide.id === 'featured-liquid-filling-line') {
       return { ...slide, machineSlug: heroModels[slide.id] };
     }
@@ -270,10 +272,8 @@ export function buildMachineVideoSlides(
   const attaIndex = originals.findIndex((slide) => slide.id === 'featured-atta-packaging-line');
   if (attaIndex > 0) originals.unshift(...originals.splice(attaIndex, 1));
 
-  // Coverage is independent of media approval. Withdrawing a clip must never
-  // remove that machine from the owner's manually checked 28-slide collection.
   const existing = new Set([...first, ...originals].map((slide) => slide.detailHref));
-  const supplemental = ['shrink-tunnel-machine', 'flexible-roller-conveyor', 'modular-belt-conveyor'];
+  const supplemental = ['flexible-roller-conveyor', 'modular-belt-conveyor'];
   const extras = supplemental.map((slug) => products.find((product) => product.slug === slug)).filter((product): product is ProductData => Boolean(product) && !existing.has(`/products/${product!.slug}`)).map((product) => toSlide(product));
   const vertical = products.find(product => product.slug === verticalBandSlug);
   for (const product of [cartonWrapper, vertical, augerFeeder]) {
