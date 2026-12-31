@@ -51,7 +51,23 @@ const automaticLHero: DisplayVideo = {
   poster: '/images/machine-videos/automatic-l-sealer-hero.webp',
 };
 
+const palletPreview: DisplayVideo = {
+  title: 'Pallet Stretch Wrapping Machine',
+  src: '/videos/machines/pallet-stretch-wrapping.mp4',
+  poster: '/images/machine-videos/pallet-stretch-wrapping.webp',
+  source: 'supplied',
+  durationSeconds: 10,
+  illustration: true,
+};
+
+const palletHero: DisplayVideo = {
+  ...palletPreview,
+  src: '/videos/machines/pallet-stretch-wrapping-hero.webm',
+  poster: '/images/machine-videos/pallet-stretch-wrapping-hero.webp',
+};
+
 export function machineIllustration(slug: string) {
+  if (slug === 'pallet-stretch-wrapping') return palletPreview;
   if (slug === automaticLSlug) return automaticLPreview;
   return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerIllustration : undefined;
 }
@@ -120,6 +136,8 @@ export function categoryMachinePreview(category: CategoryCardData, products: Pro
 }
 
 const heroModels: Record<string, string> = {
+  'custom-1775110170502-2x1dkv': 'pallet-stretch-wrapping',
+  'pallet-stretch-wrapping-machines': 'pallet-stretch-wrapping',
   'featured-liquid-filling-line': 'automatic-liquid-filling-line-setup',
   'sealing-machines': 'band-sealer-machine',
   conveyors: 'pvc-belt-conveyor',
@@ -150,6 +168,7 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
   const matchesProduct = detailHref === `/products/${slug}`;
   if (slug === automaticLSlug && (matchesProduct || detailHref === automaticLHref)) return automaticLHero;
   if (!matchesProduct) return undefined;
+  if (slug === 'pallet-stretch-wrapping') return palletHero;
   return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerHero : machineVideo(slug);
 }
 
