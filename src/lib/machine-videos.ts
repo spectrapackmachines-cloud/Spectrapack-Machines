@@ -247,7 +247,7 @@ const excludedHomeSlides = new Set([
   'vacuum-packaging-machines',
 ]);
 
-// Keep the original carousel and place the four requested models first.
+// Keep the original carousel and place the three requested models first.
 export function buildMachineVideoSlides(
   products: ProductData[],
   configuredSlides: HeroCarouselSlide[] = [],
@@ -256,7 +256,6 @@ export function buildMachineVideoSlides(
     ['automatic-web-sealer-with-shrink-tunnel-box'],
     ['semi-automatic-web-sealer-with-shrink-tunnel', 'semi-automatic-web-sealer-with-shrink-tunnel-box'],
     ['fully-automatic-l-sealer-with-shrink-tunnel-machine'],
-    ['l-sealer-with-shrink-tunnel-machine', 'l-sealer-with-shrink-tunnel-machine-indian'],
   ];
   const chosen = priorities
     .map((slugs) => products.find((p) => slugs.includes(p.slug)) ?? PRODUCTS.find((p) => slugs.includes(p.slug)))
@@ -269,7 +268,7 @@ export function buildMachineVideoSlides(
       id: `${priority ? 'priority' : 'machine-video'}-${product.slug}`,
       accent: product.modelNo ? `Model ${product.modelNo}` : 'Spectra Pack Machines',
       categoryName: product.category,
-      title: product.slug === 'l-sealer-with-shrink-tunnel-machine' && priority ? 'Semi-Automatic L-Sealer with Shrink Tunnel' : product.title,
+      title: product.title,
       subtitle: product.shortDesc,
       description: /^\$\d+$/.test(product.description.trim()) ? product.shortDesc : product.description.replace(/\s+/g, ' ').trim(),
       image: reference?.image || product.image,
@@ -289,7 +288,10 @@ export function buildMachineVideoSlides(
   const first = chosen.map((product) => toSlide(product, true));
   const firstLinks = new Set(first.map((slide) => slide.detailHref));
   const originals = configuredSlides.filter((slide) =>
-    !excludedHomeSlides.has(slide.id) && !firstLinks.has(slide.detailHref)
+    !excludedHomeSlides.has(slide.id) &&
+    slide.detailHref !== '/products/l-sealer-with-shrink-tunnel-machine' &&
+    slide.detailHref !== '/products/l-sealer-with-shrink-tunnel-machine-indian' &&
+    !firstLinks.has(slide.detailHref)
   ).map((slide) => {
     if (slide.id === pasteFiller.slug || slide.id === volumetricFiller.slug || slide.id === 'featured-liquid-filling-line') {
       return { ...slide, machineSlug: heroModels[slide.id] };

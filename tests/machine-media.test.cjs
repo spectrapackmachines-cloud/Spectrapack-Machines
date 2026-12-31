@@ -113,19 +113,22 @@ test('reviewed clips preserve provider metadata without a visible video caption'
   }
 });
 
-test('homepage excludes the seven removed slides and preserves remaining order', () => {
+test('homepage excludes the eight removed slides and preserves remaining order', () => {
   const snapshot = JSON.parse(fs.readFileSync('tests/fixtures/hero-catalogue-2026-12-30.json', 'utf8'));
   const configured = snapshot.originalSlides.map(slide => ({ ...slide, accent: '', subtitle: '', description: '**Original** catalogue reference', imageAlt: slide.title, quoteHref: '/contact', highlights: [], machineCount: 1 }));
   const media = mediaWith(undefined);
   const slides = media.buildMachineVideoSlides(snapshot.products, configured);
-  assert.equal(slides.length, 24);
-  assert.equal(new Set(slides.map(slide => slide.id)).size, 24);
-  assert.deepEqual(slides.slice(0, 4).map(slide => slide.machineSlug), ['automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel', 'fully-automatic-l-sealer-with-shrink-tunnel-machine', 'l-sealer-with-shrink-tunnel-machine']);
-  assert.equal(slides[4].id, 'featured-atta-packaging-line');
-  const priorityLinks = new Set(slides.slice(0, 4).map(slide => slide.detailHref));
-  const retained = configured.filter(slide => !['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines'].includes(slide.id));
+  assert.equal(slides.length, 23);
+  assert.equal(new Set(slides.map(slide => slide.id)).size, 23);
+  assert.deepEqual(slides.slice(0, 3).map(slide => slide.machineSlug), ['automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel', 'fully-automatic-l-sealer-with-shrink-tunnel-machine']);
+  assert.equal(slides[3].id, 'featured-atta-packaging-line');
+  const priorityLinks = new Set(slides.slice(0, 3).map(slide => slide.detailHref));
+  const semiL = 'l-sealer-with-shrink-tunnel-machine';
+  const removedLinks = new Set(['/products/' + semiL, '/products/' + semiL + '-indian']);
+  assert(!slides.some(slide => removedLinks.has(slide.detailHref) || slide.machineSlug === semiL));
+  const retained = configured.filter(slide => !removedLinks.has(slide.detailHref) && !['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines'].includes(slide.id));
   assert(!slides.some(slide => ['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines', 'machine-video-shrink-tunnel-machine'].includes(slide.id)));
-  assert.deepEqual(slides.slice(5, -5).map(slide => slide.id), retained
+  assert.deepEqual(slides.slice(4, -5).map(slide => slide.id), retained
     .filter(slide => slide.id !== 'featured-atta-packaging-line' && !priorityLinks.has(slide.detailHref))
     .map(slide => slide.id));
   for (const original of retained) assert(slides.some(slide => slide.detailHref === original.detailHref), `Original machine destination missing: ${original.id}`);
@@ -192,15 +195,15 @@ test('homepage excludes the seven removed slides and preserves remaining order',
   }
   const automatic = media.heroMachineVideo(slides[2].id, slides[2].detailHref);
   assert.equal(automatic.src, '/videos/machines/v2-l-sealer-hero.webm');
-  assert.equal(media.heroMachineVideo(slides[2].id, slides[3].detailHref), undefined);
-  assert.equal(media.machineIllustration(slides[3].machineSlug), undefined);
+  assert.equal(media.heroMachineVideo(slides[2].id, '/products/' + semiL), undefined);
+  assert.equal(media.machineIllustration(semiL), undefined);
   for (const video of [automatic, media.automaticLPreview]) {
     assert(fs.existsSync('public' + video.src));
     assert(fs.existsSync('public' + video.poster));
   }
   assert.equal(media.heroMachineVideo(slides[1].id, slides[1].detailHref).src, '/videos/machines/v2-semi-web-hero.webm');
   assert.equal(media.machineIllustration('semi-automatic-web-sealer-with-shrink-tunnel-bottles'), undefined);
-  assert.equal(media.heroMachineVideo(slides[3].id, slides[3].detailHref), undefined);
+  assert.equal(media.heroMachineVideo('priority-' + semiL, '/products/' + semiL), undefined);
 });
 
 test('model identifiers and production rates do not invent specifications', () => {
