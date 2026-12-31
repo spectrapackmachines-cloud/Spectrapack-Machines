@@ -8,6 +8,20 @@ const componentCode = ts.transpileModule(fs.readFileSync('src/components/machine
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
 }).outputText;
 
+test('illustrations attempt sound first and retry muted when autoplay is blocked', async () => {
+  const media = fixture();
+  media.render({video: {src: '/example.mp4', illustration: true}});
+  media.element.muted = false;
+  media.element.rejectNextPlay = true;
+  media.enter();
+  await Promise.resolve();
+  media.flush();
+  assert.equal(media.element.plays, 2);
+  assert.equal(media.element.muted, true);
+  assert.equal(media.element.paused, false);
+  media.unmount();
+});
+
 class Events {
   listeners = new Map();
   addEventListener(name, listener) {
@@ -31,7 +45,7 @@ function fixture({ autoPlay = true, paused = false, reduced = false, saveData = 
       this.plays += 1;
       if (this.rejectNextPlay) {
         this.rejectNextPlay = false;
-        return Promise.reject(new Error('Autoplay was blocked'));
+        return Promise.reject(Object.assign(new Error('Autoplay was blocked'), {name: 'NotAllowedError'}));
       }
       if (this.paused) { this.paused = false; queue.push(() => this.dispatch('play')); }
       return Promise.resolve();

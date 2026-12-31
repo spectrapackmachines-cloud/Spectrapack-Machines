@@ -279,7 +279,7 @@ export default async function ProductCategoryPage({ params }: Props) {
               {activeCategory.slug === 'l-sealer-with-shrink-tunnel' &&
                 !activeCategory.items.some(item => machineIllustration(item.slug) === automaticLPreview) && (
                   <article className={styles.productCard}>
-                    <MachineMedia title={automaticLPreview.title} image="/images/machine-references/spalst-303.png" video={automaticLPreview} autoPlay compact />
+                    <MachineMedia title={automaticLPreview.title} image="/images/machine-references/spalst-303.png" video={automaticLPreview} autoPlay />
                     <div className={styles.productInfo}>
                       <span className={styles.productModel}>SPALST-303</span>
                       <h3 className={styles.productName}>{automaticLPreview.title}</h3>
@@ -295,7 +295,7 @@ export default async function ProductCategoryPage({ params }: Props) {
                   <AnimatedSection key={product.slug} delay={index * 0.05}>
                     <div className={styles.productCard}>
                       {illustration ? (
-                        <MachineMedia title={product.title} image={product.image} video={illustration} autoPlay compact />
+                        <MachineMedia title={product.title} image={product.image} video={illustration} autoPlay />
                         ) : null}
                           <Link href={`/products/${product.slug}`}>
                           {!illustration && (

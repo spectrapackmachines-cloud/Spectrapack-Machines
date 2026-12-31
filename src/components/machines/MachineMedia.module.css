@@ -48,6 +48,21 @@
   background: transparent;
 }
 
+.soundButton {
+  position: absolute;
+  top: .7rem;
+  right: .7rem;
+  z-index: 2;
+  padding: .6rem .9rem;
+  background: #00281e;
+  color: white;
+  border: 1px solid #ffffff80;
+  border-radius: 2rem;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+
 .video:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: -4px;

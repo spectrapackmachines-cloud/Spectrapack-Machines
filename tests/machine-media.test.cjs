@@ -141,7 +141,7 @@ test('all 25 original carousel identities survive in 28 slides independently of 
   assert(card.src.endsWith('.mp4'));
   for (const asset of [illustration.src, illustration.poster, card.src, card.poster]) assert(fs.existsSync('public' + asset));
   const automatic = media.heroMachineVideo(slides[2].id, slides[2].detailHref);
-  assert.equal(automatic.src, '/videos/machines/automatic-l-sealer-hero.webm');
+  assert.equal(automatic.src, '/videos/machines/automatic-l-sealer-sound-hero.webm');
   assert.equal(media.heroMachineVideo(slides[2].id, slides[3].detailHref), undefined);
   assert.equal(media.machineIllustration(slides[3].machineSlug), undefined);
   for (const video of [automatic, media.automaticLPreview]) {

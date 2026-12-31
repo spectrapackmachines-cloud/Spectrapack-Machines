@@ -29,7 +29,7 @@ const boxSealerIllustration: DisplayVideo = {
 
 const boxSealerHero: DisplayVideo = {
   ...boxSealerIllustration,
-  src: '/videos/machines/automatic-web-sealer-hero.webm',
+  src: '/videos/machines/automatic-web-sealer-sound-hero.webm',
   poster: '/images/machine-videos/automatic-web-sealer-hero.webp',
 };
 
@@ -37,7 +37,7 @@ const automaticLSlug = 'fully-automatic-l-sealer-with-shrink-tunnel-machine';
 
 export const automaticLPreview: DisplayVideo = {
   title: 'Automatic L Sealer with Shrink Tunnel',
-  src: '/videos/machines/automatic-l-sealer.mp4',
+  src: '/videos/machines/automatic-l-sealer-sound.mp4',
   poster: '/images/machine-videos/automatic-l-sealer.webp',
   source: 'supplied',
   durationSeconds: 10,
@@ -46,7 +46,7 @@ export const automaticLPreview: DisplayVideo = {
 
 const automaticLHero: DisplayVideo = {
   ...automaticLPreview,
-  src: '/videos/machines/automatic-l-sealer-hero.webm',
+  src: '/videos/machines/automatic-l-sealer-sound-hero.webm',
   poster: '/images/machine-videos/automatic-l-sealer-hero.webp',
 };
 

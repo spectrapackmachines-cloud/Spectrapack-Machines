@@ -26,6 +26,7 @@ const videoSources: Record<DisplayVideo['source'], string> = {
 
 export default function MachineMedia({ title, image, imageAlt, video, priority = false, paused = false, autoPlay = false, compact = false }: Props) {
   const player = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(false);
   const [failed, setFailed] = useState(false);
   const availableVideo = video && !failed ? video : undefined;
   const videoSource = availableVideo && Object.hasOwn(videoSources, availableVideo.source) ? videoSources[availableVideo.source] : undefined;
@@ -37,6 +38,7 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
 
   useEffect(() => {
     setFailed(false);
+    setMuted(false);
     playbackIntent.current = 'auto';
   }, [video?.src]);
 
@@ -70,7 +72,14 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
       else if (element.paused) {
         const attempt = Symbol();
         expected.play.add(attempt);
-        void element.play().catch(() => { expected.play.delete(attempt); });
+        void element.play().catch(error => {
+          expected.play.delete(attempt);
+          if (active && error?.name === 'NotAllowedError' && availableVideo.illustration && !element.muted) {
+            element.muted = true;
+            setMuted(true);
+            syncPlayback();
+          }
+        });
       }
     };
     const onPlay = () => {
@@ -117,7 +126,8 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
             poster={availableVideo.poster}
             preload="none"
             playsInline
-            muted
+            muted={!availableVideo.illustration || muted}
+            onVolumeChange={event => setMuted(event.currentTarget.muted || event.currentTarget.volume === 0)}
             loop
             controls
             aria-label={availableVideo.title}
@@ -135,6 +145,16 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
             style={{ objectViewBox: referenceImageViewBox(image) }}
           />
         ) : <p className={styles.empty}>Ask our team for model photographs and a sample trial.</p>}
+        {availableVideo?.illustration && muted && (
+          <button type="button" className={styles.soundButton} onClick={() => {
+            const element = player.current;
+            if (!element) return;
+            if (element.volume === 0) element.volume = 1;
+            element.muted = false;
+            setMuted(false);
+            if (element.paused && !globallyPaused.current) void element.play().catch(() => undefined);
+          }}>Sound on</button>
+        )}
         {!availableVideo && <span className={styles.label}>Machine overview</span>}
       </div>
       {!availableVideo && <figcaption className={styles.caption}>
