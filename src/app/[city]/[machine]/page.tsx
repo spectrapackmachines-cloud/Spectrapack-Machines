@@ -5,7 +5,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getProductBySlug, listProducts, listServices } from '@/lib/cms';
+import { marketProduct, sealers } from '@/lib/sealer-markets';
+import MachineYouTube from '@/components/machines/MachineYouTube';
+import { listProducts, listServices } from '@/lib/cms';
 import { SEO_CITIES, SEO_CITY_MARKETS, COMPANY_INFO } from '@/lib/data';
 import { categoryToSlug } from '@/lib/categories';
 import AnimatedSection from '@/components/ui/AnimatedSection';
@@ -36,12 +38,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cityMarket = SEO_CITY_MARKETS.find((market) => market.slug === params.city);
-  const product = await getProductBySlug(params.machine, { publishedOnly: true });
+  const product = marketProduct(params.machine, await listProducts({ publishedOnly: true }));
   if (!product || !cityMarket) return {};
 
   const city = cityMarket.name;
   return completePageMetadata({
-    title: { absolute: buildAbsoluteSeoTitle(`${product.title} in ${city}`, product.title) },
+    title: { absolute: sealers.some(item => item.slug === product.slug) ? `${product.title} in ${city}` : buildAbsoluteSeoTitle(`${product.title} in ${city}`, product.title) },
     description: buildMetaDescription(
       `${city} buyers: compare ${product.title} specifications, capacity and options; request a quote with pack size and output target.`,
       product.shortDesc,
@@ -75,13 +77,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SEOLandingPage({ params }: Props) {
   const cityMarket = SEO_CITY_MARKETS.find((market) => market.slug === params.city);
-  const [product, products, blogs, services] = await Promise.all([
-    getProductBySlug(params.machine, { publishedOnly: true }),
+  const [products, blogs, services] = await Promise.all([
     listProducts({ publishedOnly: true }),
     listPublicBlogs(),
     listServices({ publishedOnly: true }),
   ]);
 
+  const product = marketProduct(params.machine, products);
+  const focus = sealers.find(item => item.slug === params.machine);
   if (!product || !cityMarket || !SEO_CITIES.includes(params.city)) notFound();
 
   const machineGuides = blogsForProduct(blogs, product, products).slice(0, 3);
@@ -158,7 +161,9 @@ export default async function SEOLandingPage({ params }: Props) {
               {` ${product.category.toLowerCase()}`} at its Vasai facility and supports customers with machine selection,
               pan-India dispatch coordination, installation guidance, and after-sales assistance.
             </p>
+            {focus && <p className={styles.heroDesc}>{focus.trial} For a freight quote to {city}, share the delivery PIN code and unloading access.</p>}
             <div className={styles.heroActions}>
+              <MachineYouTube slug={product.slug} title={product.title} />
               <Link href={quoteHref} className="btn btn-accent btn-lg">
                 Get Free Quote <ArrowRight size={18} />
               </Link>

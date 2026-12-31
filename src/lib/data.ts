@@ -239,6 +239,8 @@ export const SEO_CITY_MARKETS = [
   { slug: 'vadodara', name: 'Vadodara', region: 'Gujarat', industrialAreas: ['Makarpura', 'Nandesari', 'Savli', 'Waghodia'] },
   { slug: 'surat', name: 'Surat', region: 'Gujarat', industrialAreas: ['Sachin', 'Pandesara', 'Hazira', 'Kadodara'] },
   { slug: 'noida', name: 'Noida', region: 'Uttar Pradesh', industrialAreas: ['Noida Phase II', 'Greater Noida', 'Ecotech', 'Surajpur'] },
+  { slug: 'greater-noida', name: 'Greater Noida', region: 'Uttar Pradesh', industrialAreas: ['Ecotech', 'Surajpur', 'Kasna', 'Site IV'] },
+  { slug: 'goa', name: 'Goa', region: 'Goa', industrialAreas: ['Verna', 'Ponda', 'Kundaim', 'Mapusa'] },
   { slug: 'gurgaon', name: 'Gurugram', region: 'Haryana', industrialAreas: ['Udyog Vihar', 'IMT Manesar', 'Sohna', 'Dharuhera'] },
 ] as const;
 

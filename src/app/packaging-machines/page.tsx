@@ -1,3 +1,4 @@
+import SealerComparison from '@/components/machines/SealerComparison';
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -86,6 +87,7 @@ export default async function PackagingMachinesIndiaPage() {
           </AnimatedSection>
         </div>
       </section>
+      <SealerComparison market="India" />
 
       <section className="section">
         <div className="container">

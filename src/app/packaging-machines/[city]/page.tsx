@@ -1,3 +1,5 @@
+import { marketCatalogue } from '@/lib/sealer-markets';
+import SealerComparison from '@/components/machines/SealerComparison';
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -65,7 +67,7 @@ export default async function CityPackagingMachinesPage({ params }: Props) {
   const city = SEO_CITY_MARKETS.find((market) => market.slug === params.city);
   if (!city) notFound();
 
-  const products = await getProducts();
+  const products = marketCatalogue(await getProducts());
   const categories = groupProductsByCategory(products);
   const primaryPhone = COMPANY_INFO.phone[0].replace(/\s+/g, '');
   const cityQuoteHref = `/contact?${new URLSearchParams({
@@ -139,6 +141,7 @@ export default async function CityPackagingMachinesPage({ params }: Props) {
           </AnimatedSection>
         </div>
       </section>
+      <SealerComparison market={city.slug === 'bangalore' ? 'Bengaluru (Bangalore)' : city.name} city={city.slug} />
 
       <section className="section">
         <div className="container">

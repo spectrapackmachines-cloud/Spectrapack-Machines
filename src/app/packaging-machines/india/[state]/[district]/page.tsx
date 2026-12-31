@@ -1,3 +1,4 @@
+import SealerComparison from '@/components/machines/SealerComparison';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -51,6 +52,7 @@ export default async function DistrictPlannerPage({ params, searchParams }: Prop
       <h1>Packaging machines and service planning for {town ? `${town}, ${district.name}` : district.name}</h1>
       <p className={styles.heroDescription}>Compare equipment for your application and prepare an enquiry for {district.name} district, {state.name}. Manufacturing and dispatch are coordinated from Spectra Pack Machines in Vasai, Maharashtra.</p>
     </div></section>
+      <SealerComparison market={district.name} />
     <section className="section"><div className="container"><LocationPlanner key={[town, pin, selectedProduct].join('|')} initialTown={town} initialPin={pin} initialProduct={selectedProduct} state={state.name} district={district.name} machines={machines.map(item => ({ slug: item.slug, title: item.title, shortDesc: item.shortDesc }))} services={services.map(item => ({ slug: item.slug, title: item.title }))} landingPage={landing} /><p><Link href="/locations">Choose another state, district or town</Link> · <Link href="/machines">Browse machine specifications and buying guides</Link></p></div></section>
     <section className="section section-alt"><div className="container"><h2>Prepare for delivery and installation</h2><div className="seo-guide-grid">
       <article className="seo-guide-card"><h3>Machine and package</h3><p>Provide product samples, pack dimensions, filled weight and required good packs per hour. Review suitability for your actual application before comparing offers.</p><Link href="/services/consultation">Machine selection consultation</Link></article>

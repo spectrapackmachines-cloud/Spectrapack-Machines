@@ -1,3 +1,4 @@
+import SealerComparison from '@/components/machines/SealerComparison';
 import DistrictDirectory from '@/components/locations/DistrictDirectory';
 import { findDistrictState, DISTRICT_DIRECTORY_DATE } from '@/lib/india-districts';
 import { completePageMetadata } from '@/lib/seo';
@@ -129,6 +130,7 @@ export default async function StatePackagingMachinesPage({ params }: Props) {
           </AnimatedSection>
         </div>
       </section>
+      <SealerComparison market={market.name} />
 
       <section className="section">
         <div className="container">

@@ -1,3 +1,4 @@
+import SealerComparison from '@/components/machines/SealerComparison';
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -9,7 +10,7 @@ import GuideInquiryForm from '@/components/forms/GuideInquiryForm';
 import styles from './page.module.css';
 
 export const metadata: Metadata = completePageMetadata({
-  title: 'International Packaging Machine Enquiries from India',
+  title: 'Shrink Tunnel Machines from India for UAE and USA Buyers',
   description: 'Plan a packaging machine enquiry from India: compare machine families, destination utilities, product trials, shipment scope and installation support.',
   alternates: { canonical: '/packaging-machines/international' },
   openGraph: { title: 'International Packaging Machine Enquiries', url: '/packaging-machines/international', images: ['/images/hero/automatic-liquid-filling-line-cutout.png'] },
@@ -54,6 +55,14 @@ export default async function InternationalMachinesPage() {
           <div className={styles.heroImage}><Image src="/images/hero/automatic-liquid-filling-line-cutout.png" alt="Automatic liquid filling and packaging line" fill priority sizes="(max-width: 900px) 100vw, 45vw" /></div>
         </div>
       </section>
+      <SealerComparison market="UAE and USA enquiries" />
+      <section className="section"><div className="container">
+        <h2>Planning a shipment from India</h2>
+        <div className="seo-guide-grid">
+          <article className="seo-guide-card"><h3>United Arab Emirates (UAE)</h3><p>Specify the emirate, receiving site and whether delivery ends at a port, free zone or factory. Confirm the importer, onward transport and installation scope in the quotation.</p></article>
+          <article className="seo-guide-card"><h3>United States (USA)</h3><p>Send the delivery ZIP code, voltage, phase and frequency at the line. Include any plant acceptance requirements and confirm who will unload, commission and service the equipment.</p></article>
+        </div>
+      </div></section>
       <section className="section">
         <div className="container">
           <div className={styles.heading}><span className="section-label">Build a clear enquiry</span><h2>Share the application and the destination together</h2><p>A machine price alone does not define a delivered project. Agree the quoted equipment, shipment boundary, documentation, trials and support before comparing proposals.</p></div>

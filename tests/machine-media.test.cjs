@@ -306,6 +306,21 @@ test('category previews respond to mouse and keyboard focus without autoplay on 
   card.props.onBlurCapture({ currentTarget: { contains: () => false }, relatedTarget: null }); card = render(); assert.equal(video(card).props.autoPlay, false);
 });
 
+test('cities feature the four sealers first without dropping other published machines', () => {
+  const { marketCatalogue, marketProduct } = loadSource('src/lib/sealer-markets.ts', {
+    './products': loadSource('src/lib/products.ts'),
+  });
+  const { products } = JSON.parse(fs.readFileSync('tests/fixtures/hero-catalogue-2026-12-30.json', 'utf8'));
+  const ordered = marketCatalogue(products);
+  assert.deepEqual(ordered.slice(0, 4).map(p => p.slug), [
+    'automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel',
+    'automatic-l-sealer-spalst-303', 'l-sealer-with-shrink-tunnel-machine',
+  ]);
+  assert.equal(ordered[2].modelNo, 'SPALST-303');
+  assert.equal(marketProduct('unpublished', products), undefined);
+  assert.deepEqual(ordered.slice(4), products.filter(p => !ordered.slice(0, 4).some(m => m.slug === p.slug)));
+});
+
 test('YouTube demos distinguish web sealer variants and omit unmatched machines', () => {
   const { default: Demo, demosFirst } = loadSource('src/components/machines/MachineYouTube.tsx', {
     'react/jsx-runtime': require('react/jsx-runtime'), './MachineYouTube.module.css': {}, '@/lib/machine-demos': loadSource('src/lib/machine-demos.ts'),
