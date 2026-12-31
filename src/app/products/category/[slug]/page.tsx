@@ -1,7 +1,7 @@
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import MachineMedia from '@/components/machines/MachineMedia';
-import { augerFeeder, automaticLHref, automaticLPreview, machineIllustration, pasteFiller } from '@/lib/machine-videos';
+import { augerFeeder, automaticLHref, automaticLPreview, machineIllustration, pasteFiller, volumetricFiller } from '@/lib/machine-videos';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -80,7 +80,7 @@ const buildCategoryEntries = (
     });
   });
 
-  for (const product of [pasteFiller, augerFeeder]) {
+  for (const product of [pasteFiller, volumetricFiller, augerFeeder]) {
     const category = entries.get(product.categorySlug || product.slug);
     if (category && !category.items.some(item => item.slug === product.slug)) {
       category.items = [...category.items, product];

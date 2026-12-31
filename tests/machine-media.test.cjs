@@ -113,18 +113,18 @@ test('reviewed clips preserve provider metadata without a visible video caption'
   }
 });
 
-test('homepage excludes the five removed slides and preserves remaining order', () => {
+test('homepage excludes the seven removed slides and preserves remaining order', () => {
   const snapshot = JSON.parse(fs.readFileSync('tests/fixtures/hero-catalogue-2026-12-30.json', 'utf8'));
   const configured = snapshot.originalSlides.map(slide => ({ ...slide, accent: '', subtitle: '', description: '**Original** catalogue reference', imageAlt: slide.title, quoteHref: '/contact', highlights: [], machineCount: 1 }));
   const media = mediaWith(undefined);
   const slides = media.buildMachineVideoSlides(snapshot.products, configured);
-  assert.equal(slides.length, 26);
-  assert.equal(new Set(slides.map(slide => slide.id)).size, 26);
+  assert.equal(slides.length, 24);
+  assert.equal(new Set(slides.map(slide => slide.id)).size, 24);
   assert.deepEqual(slides.slice(0, 4).map(slide => slide.machineSlug), ['automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel', 'fully-automatic-l-sealer-with-shrink-tunnel-machine', 'l-sealer-with-shrink-tunnel-machine']);
   assert.equal(slides[4].id, 'featured-atta-packaging-line');
   const priorityLinks = new Set(slides.slice(0, 4).map(slide => slide.detailHref));
-  const retained = configured.filter(slide => !['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors'].includes(slide.id));
-  assert(!slides.some(slide => ['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'machine-video-shrink-tunnel-machine'].includes(slide.id)));
+  const retained = configured.filter(slide => !['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines'].includes(slide.id));
+  assert(!slides.some(slide => ['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines', 'machine-video-shrink-tunnel-machine'].includes(slide.id)));
   assert.deepEqual(slides.slice(5, -5).map(slide => slide.id), retained
     .filter(slide => slide.id !== 'featured-atta-packaging-line' && !priorityLinks.has(slide.detailHref))
     .map(slide => slide.id));
@@ -158,12 +158,16 @@ test('homepage excludes the five removed slides and preserves remaining order', 
     assert(fs.statSync('public' + preview.src).size < 700000);
     assert.equal(media.machineVideoSchema(key, 'https://example.com'), undefined);
   }
-  assert.equal(keys.size, 16);
+  assert.equal(keys.size, 20);
   for (const slug of ['automatic-capping-machine', 'automatic-turntable-machine', 'piston-paste-filling-machine', 'automatic-liquid-filling-line-setup', '6-head-liquid-filling-machine']) {
     assert(keys.has(slug));
     assert.equal(media.heroMachineVideo(slug, '/products/not-this-machine'), undefined);
   }
-  assert.equal(media.machineIllustration('semi-automatic-volumetric-piston-liquid-filling-machine'), undefined);
+  assert.notEqual(media.machineIllustration(media.volumetricFiller.slug).src, media.machineIllustration(media.pasteFiller.slug).src);
+  for (const slug of ['flexible-roller-conveyor', 'modular-belt-conveyor', 'portable-shrink-tunnel', media.volumetricFiller.slug]) {
+    assert(keys.has(slug));
+    assert.equal(media.heroMachineVideo(slug, '/products/not-this-machine'), undefined);
+  }
   const illustration = media.heroMachineVideo(slides[0].id, slides[0].detailHref);
   assert.equal(illustration.illustration, true);
   assert.equal(media.machineVideoSchema(slides[0].machineSlug, 'https://example.com'), undefined);
@@ -222,8 +226,14 @@ test('category hero videos match the machine linked by the displayed slide', () 
       detailHref: '/products', quoteHref: '/contact', sourceType: 'default',
     }]);
     const clip = media.heroMachineVideo(id, slide.detailHref);
-    assert(clip, `No reviewed machine selected for ${id}`);
-    assert.equal(`/products/${clip.title}`, slide.detailHref, `Hero video and linked model differ for ${id}`);
+    assert(clip, `No machine selected for ${id}`);
+    if (id === 'heavy-duty-shrink-tunnel-machines') {
+      assert.equal(slide.detailHref, '/products/portable-shrink-tunnel');
+      assert.equal(clip.src, '/videos/machines/v2-portable-hero.webm');
+      assert.equal(media.heroMachineVideo(id, '/products/shrink-tunnel-machine'), undefined);
+    } else {
+      assert.equal(`/products/${clip.title}`, slide.detailHref, `Hero video and linked model differ for ${id}`);
+    }
   }
 });
 

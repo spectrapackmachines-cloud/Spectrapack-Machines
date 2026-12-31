@@ -65,6 +65,21 @@ export const augerFeeder: ProductData = {
   faqs: [],
 };
 
+export const volumetricFiller: ProductData = {
+  slug: 'semi-automatic-volumetric-piston-liquid-filling-machine',
+  title: 'Semi-Automatic Volumetric Piston Liquid Filling Machine',
+  category: 'Semi-Automatic Volumetric Piston Liquid Filling Machine',
+  categorySlug: 'semi-automatic-volumetric-piston-liquid-filling-machine',
+  modelNo: '',
+  shortDesc: 'Fill bottles with measured portions of liquid using a semi-automatic piston filler.',
+  description: 'The operator positions containers beneath the filling nozzles. A piston meters the liquid for each fill. Share your liquid type, fill volume and bottle dimensions to arrange a trial.',
+  image: '/images/machine-videos/v2-volumetric.webp',
+  imageAlt: 'Semi-automatic liquid filler with piston cylinders and filling nozzles',
+  features: ['Volumetric piston dosing', 'Manual container placement', 'Liquid dispensing through filling nozzles'],
+  specs: {},
+  faqs: [],
+};
+
 // Each placement has a separate encode. Only the detail MP4 contains audio.
 function suppliedClip(key: string, title: string) {
   const base = '/videos/machines/v2-' + key;
@@ -84,6 +99,10 @@ const lSealer = suppliedClip('l-sealer', 'Automatic L Sealer with Shrink Tunnel'
 export const automaticLPreview = lSealer.card;
 const supplied = new Map([
   [automaticLSlug, lSealer],
+  ['flexible-roller-conveyor', suppliedClip('flexible', 'Flexible Roller Conveyor')],
+  ['modular-belt-conveyor', suppliedClip('modular', 'Modular Belt Conveyor')],
+  ['portable-shrink-tunnel', suppliedClip('portable', 'Portable Shrink Tunnel Machine')],
+  [volumetricFiller.slug, suppliedClip('volumetric', volumetricFiller.title)],
   [verticalBandSlug, suppliedClip('vertical-band', 'Vertical Band Sealer Machine')],
   ['auger-filler-machine', suppliedClip('auger', 'Auger Filler Machine')],
   [augerFeeder.slug, suppliedClip('auger-feeder', augerFeeder.title)],
@@ -214,7 +233,7 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
   const matchesProduct = detailHref === `/products/${slug}`;
   if (slug === automaticLSlug && (matchesProduct || detailHref === automaticLHref)) return lSealer.hero;
   if (slideId === 'featured-liquid-filling-line' && detailHref === '/services/custom-design') return supplied.get(slug)?.hero;
-  if (slug === pasteFiller.slug && detailHref === `/products/category/${slug}`) return supplied.get(slug)?.hero;
+  if ((slug === pasteFiller.slug || slug === volumetricFiller.slug) && detailHref === `/products/category/${slug}`) return supplied.get(slug)?.hero;
   if (!matchesProduct) return undefined;
   return supplied.get(slug)?.hero ?? machineVideo(slug);
 }
@@ -224,6 +243,8 @@ const excludedHomeSlides = new Set([
   'sealing-machines',
   'pneumatic-impulse-sealing',
   'conveyors',
+  'shrink-wrapping-machines',
+  'vacuum-packaging-machines',
 ]);
 
 // Keep the original carousel and place the four requested models first.
@@ -270,7 +291,7 @@ export function buildMachineVideoSlides(
   const originals = configuredSlides.filter((slide) =>
     !excludedHomeSlides.has(slide.id) && !firstLinks.has(slide.detailHref)
   ).map((slide) => {
-    if (slide.id === pasteFiller.slug || slide.id === 'featured-liquid-filling-line') {
+    if (slide.id === pasteFiller.slug || slide.id === volumetricFiller.slug || slide.id === 'featured-liquid-filling-line') {
       return { ...slide, machineSlug: heroModels[slide.id] };
     }
     const product = products.find((item) => slide.detailHref === `/products/${item.slug}`) ?? PRODUCTS.find((item) => item.slug === slide.id);

@@ -5,7 +5,7 @@ import QuoteDialog from '@/components/forms/QuoteDialog';
 import SpamShieldFields from '@/components/forms/SpamShieldFields';
 import CategoryHeroCarousel from '@/components/home/CategoryHeroCarousel';
 import CategoryMachineCards from '@/components/home/CategoryMachineCards';
-import { augerFeeder, buildMachineVideoSlides, cartonWrapper, pasteFiller } from '@/lib/machine-videos';
+import { augerFeeder, buildMachineVideoSlides, cartonWrapper, pasteFiller, volumetricFiller } from '@/lib/machine-videos';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import Counter from '@/components/ui/Counter';
 import type { CategoryRecord } from '@/lib/cms';
@@ -113,11 +113,13 @@ export default function HomePageClient({
     initialProducts,
     resolveHeroSlidesForDisplay(buildHeroSlides(productGroups, categoryCards, initialHeroSettings)),
   );
-  const cardProducts = initialProducts.some(product => product.slug === pasteFiller.slug)
-    ? initialProducts : [...initialProducts, pasteFiller];
-  const cardsWithPaste = buildCategoryCards(groupProductsByCategory(cardProducts), initialCategories);
-  const displayedCards = [...cardsWithPaste];
-  for (const product of [cartonWrapper, augerFeeder]) {
+  const cardProducts = [...initialProducts];
+  for (const filler of [pasteFiller, volumetricFiller]) {
+    if (!cardProducts.some(product => product.slug === filler.slug)) cardProducts.push(filler);
+  }
+  const displayedCards = buildCategoryCards(groupProductsByCategory(cardProducts), initialCategories);
+  const conveyors = initialProducts.filter(item => ['flexible-roller-conveyor', 'modular-belt-conveyor'].includes(item.slug));
+  for (const product of [cartonWrapper, augerFeeder, ...conveyors]) {
     if (displayedCards.some(card => card.slug === product.slug)) continue;
     displayedCards.push({
       slug: product.slug, name: product.title, accent: product.category, image: product.image,

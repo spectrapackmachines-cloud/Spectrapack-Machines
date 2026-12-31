@@ -52,7 +52,7 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
   const [imageFailed, setImageFailed] = useState(false);
   const media = categoryMachinePreview(category, products);
   useEffect(() => { setImageFailed(false); }, [media.image]);
-  const directLink = category.slug === 'carton-stretch-wrapping-machine' || category.slug === augerFeeder?.slug;
+  const directLink = ['carton-stretch-wrapping-machine', augerFeeder?.slug, 'flexible-roller-conveyor', 'modular-belt-conveyor'].includes(category.slug);
   const title = machineHeroTitle(category.slug, category.name);
   return <li className={styles.item}>
     <article className={styles.card} data-category-card={category.slug} aria-labelledby={`category-title-${category.slug}`}

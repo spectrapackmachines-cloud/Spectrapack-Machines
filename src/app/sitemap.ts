@@ -36,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static pages
   const staticPages = [
     '/products/automatic-auger-powder-filling-machine-with-screw-conveyor-feeder',
+    '/products/semi-automatic-volumetric-piston-liquid-filling-machine',
     '/products/piston-paste-filling-machine', '/products/carton-stretch-wrapping-machine', '/products/automatic-l-sealer-spalst-303',
     '', '/about', '/services', '/solutions', '/contact', '/clients', '/blog', '/machines', '/locations', '/schedule-meeting', '/packaging-machines', '/packaging-machines/international', '/privacy-policy'
   ].map((path) => ({
