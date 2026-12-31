@@ -180,6 +180,8 @@
   transition: transform var(--transition-slow), box-shadow var(--transition-base), border-color var(--transition-base);
 }
 
+.demoRow:not(:empty) { padding: 0 1rem 1rem; }
+
 .productCard > a {
   display: flex;
   flex: 1;

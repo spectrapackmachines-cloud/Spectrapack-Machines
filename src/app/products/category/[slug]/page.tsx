@@ -1,7 +1,8 @@
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
+import MachineYouTube from '@/components/machines/MachineYouTube';
 import MachineMedia from '@/components/machines/MachineMedia';
-import { augerFeeder, automaticLHref, automaticLPreview, machineIllustration, pasteFiller, volumetricFiller } from '@/lib/machine-videos';
+import { augerFeeder, automaticLHref, automaticLPreview, automaticLSlug, machineIllustration, pasteFiller, volumetricFiller } from '@/lib/machine-videos';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -290,6 +291,7 @@ export default async function ProductCategoryPage({ params }: Props) {
                     <div className={styles.productInfo}>
                       <span className={styles.productModel}>SPALST-303</span>
                       <h3 className={styles.productName}>{automaticLPreview.title}</h3>
+                      <MachineYouTube slug={automaticLSlug} title={automaticLPreview.title} />
                       <Link href={automaticLHref} className={styles.productLink}>
                         View Details <ArrowRight size={14} />
                       </Link>
@@ -330,6 +332,9 @@ export default async function ProductCategoryPage({ params }: Props) {
                           </span>
                       </div>
                       </Link>
+                      <div className={styles.demoRow}>
+                        <MachineYouTube slug={product.slug} title={product.title} />
+                      </div>
                     </div>
                   </AnimatedSection>
                 );

@@ -1,5 +1,6 @@
 'use client';
 
+import MachineYouTube from '@/components/machines/MachineYouTube';
 import MachineMedia from '@/components/machines/MachineMedia';
 import HeroMachineImage from '@/components/machines/HeroMachineImage';
 import type { HeroCarouselSlide } from '@/lib/home-hero';
@@ -287,6 +288,7 @@ export default function CategoryHeroCarousel({
                         </>,
                         isActive,
                       )}
+                      <MachineYouTube slug={slide.machineSlug} title={slide.title} active={isActive} />
                     </div>
 
                     <div className={styles.assuranceRow}>

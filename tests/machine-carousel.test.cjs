@@ -77,6 +77,7 @@ function fixture(t, { reduced = false, hasVideo = true } = {}) {
       if (name === '@/lib/machine-videos') return { heroMachineVideo: () => hasVideo ? ({ title: 'Test: Verified full cycle', src: '/test.mp4', poster: '/test.webp' }) : undefined };
       if (name === '@/lib/machine-experience') return { heroReferenceNotice: () => 'Static reference · verified operating video and 360 unavailable.' };
       if (name === '@/components/machines/MachineExplorer' || name === '@/components/machines/HeroMachineImage') return placeholder;
+      if (name === '@/components/machines/MachineYouTube') return placeholder;
       if (name === 'next/image' || name === 'next/link' || name === '@/components/machines/MachineMedia') return placeholder;
       if (name.endsWith('.module.css')) return new Proxy({}, { get: (_, key) => key === '__esModule' ? false : key });
       throw new Error(`Unexpected carousel-test import: ${name}`);

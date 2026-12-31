@@ -9,6 +9,7 @@ import type { ProductData } from '@/lib/data';
 import { augerFeeder, automaticLHref, automaticLSlug, categoryMachinePreview } from '@/lib/machine-videos';
 import { machineHeroSummary, machineHeroTitle, referenceImageViewBox } from '@/lib/machine-experience';
 import { shouldBypassNextImageOptimization } from '@/lib/image-utils';
+import MachineYouTube from '@/components/machines/MachineYouTube';
 import MachineMedia from '@/components/machines/MachineMedia';
 import styles from './CategoryMachineCards.module.css';
 
@@ -71,7 +72,10 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
         {!media.video?.illustration && (
           <p className={styles.previewStatus}>{media.video ? 'Reviewed 10-second operating preview' : 'Image reference · verified video unavailable'}</p>
         )}
-        <span className={styles.count}>{category.machineCount} {category.machineCount === 1 ? 'machine' : 'machines'}</span>
+        <div className={styles.cardMeta}>
+          <span className={styles.count}>{category.machineCount} {category.machineCount === 1 ? 'machine' : 'machines'}</span>
+          <MachineYouTube slug={media.machineSlug || category.slug} title={title} />
+        </div>
         {media.machineSlug === automaticLSlug && <Link href={automaticLHref} className={styles.link}>View Automatic L Sealer <ArrowRight size={15} aria-hidden="true" /></Link>}
         {directLink ? (
           <Link href={`/products/${category.slug}`} className={styles.link}>View machine <ArrowRight size={15} aria-hidden="true" /></Link>

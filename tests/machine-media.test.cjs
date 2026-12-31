@@ -289,6 +289,7 @@ test('category previews respond to mouse and keyboard focus without autoplay on 
     'react/jsx-runtime': require('react/jsx-runtime'), 'next/image': marker, 'next/link': marker,
     'lucide-react': { ArrowRight: marker }, '@/lib/machine-videos': { categoryMachinePreview: () => preview },
     '@/lib/machine-experience': loadSource('src/lib/machine-experience.ts'), '@/lib/image-utils': { shouldBypassNextImageOptimization: () => false },
+    '@/components/machines/MachineYouTube': marker,
     '@/components/machines/MachineMedia': marker, './CategoryMachineCards.module.css': {},
   }).default;
   const list = Cards({ categories: [{ name: 'Machines', slug: 'machines', description: '', accent: '', machineCount: 1 }], products: [] });
@@ -301,4 +302,18 @@ test('category previews respond to mouse and keyboard focus without autoplay on 
   card.props.onPointerLeave(); card = render(); assert.equal(video(card).props.autoPlay, false);
   card.props.onFocusCapture(); card = render(); assert.equal(video(card).props.autoPlay, true);
   card.props.onBlurCapture({ currentTarget: { contains: () => false }, relatedTarget: null }); card = render(); assert.equal(video(card).props.autoPlay, false);
+});
+
+test('YouTube demos distinguish web sealer variants and omit unmatched machines', () => {
+  const { default: Demo } = loadSource('src/components/machines/MachineYouTube.tsx', {
+    'react/jsx-runtime': require('react/jsx-runtime'), './MachineYouTube.module.css': {},
+  });
+  const link = slug => Demo({ slug, title: 'Machine', active: false });
+  assert.equal(link('automatic-web-sealer-with-shrink-tunnel-box').props.href, 'https://www.youtube.com/watch?v=vRTH8c58LgA');
+  const bottles = link('automatic-web-sealer-with-shrink-tunnel-bottles');
+  assert.equal(bottles.props.href, 'https://www.youtube.com/watch?v=nMFK3LHtfgw');
+  assert.equal(bottles.props.target, '_blank');
+  assert.equal(bottles.props.tabIndex, -1);
+  assert.equal(link('unknown'), null);
+  assert.equal(link(undefined), null);
 });
