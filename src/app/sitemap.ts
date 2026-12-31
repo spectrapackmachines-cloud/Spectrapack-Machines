@@ -12,6 +12,9 @@ import { machineProductModifiedAt } from '@/lib/machine-product-seo';
 
 import { demos } from '@/lib/machine-demos';
 
+// Resolve published catalogue entries against the live CMS, not the build environment.
+export const dynamic = 'force-dynamic';
+
 const demoUpdate = Date.parse('2026-12-31');
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
