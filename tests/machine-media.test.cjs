@@ -113,17 +113,17 @@ test('reviewed clips preserve provider metadata without a visible video caption'
   }
 });
 
-test('all 25 original carousel identities survive in 28 slides independently of video approval', () => {
+test('carton wrapper follows the existing 28 slides and all original destinations survive', () => {
   const snapshot = JSON.parse(fs.readFileSync('tests/fixtures/hero-catalogue-2026-12-30.json', 'utf8'));
   const configured = snapshot.originalSlides.map(slide => ({ ...slide, accent: '', subtitle: '', description: '**Original** catalogue reference', imageAlt: slide.title, quoteHref: '/contact', highlights: [], machineCount: 1 }));
   const media = mediaWith(undefined);
   const slides = media.buildMachineVideoSlides(snapshot.products, configured);
-  assert.equal(slides.length, 28);
-  assert.equal(new Set(slides.map(slide => slide.id)).size, 28);
+  assert.equal(slides.length, 29);
+  assert.equal(new Set(slides.map(slide => slide.id)).size, 29);
   assert.deepEqual(slides.slice(0, 4).map(slide => slide.machineSlug), ['automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel', 'fully-automatic-l-sealer-with-shrink-tunnel-machine', 'l-sealer-with-shrink-tunnel-machine']);
   assert.equal(slides[4].id, 'featured-atta-packaging-line');
   const priorityLinks = new Set(slides.slice(0, 4).map(slide => slide.detailHref));
-  assert.deepEqual(slides.slice(5, -3).map(slide => slide.id), configured
+  assert.deepEqual(slides.slice(5, -4).map(slide => slide.id), configured
     .filter(slide => slide.id !== 'featured-atta-packaging-line' && !priorityLinks.has(slide.detailHref))
     .map(slide => slide.id));
   for (const original of configured) assert(slides.some(slide => slide.detailHref === original.detailHref), `Original machine destination missing: ${original.id}`);
@@ -134,7 +134,25 @@ test('all 25 original carousel identities survive in 28 slides independently of 
   assert.equal(slides[0].productionSpec, 'Catalogue capacity: 10\u201312 boxes/min');
   assert.equal(slides[1].productionSpec, 'Catalogue capacity: 5 boxes/min');
   assert(slides.every(slide => !/[*_`]/.test(slide.description)), 'Descriptions must be plain text');
-  assert.deepEqual(slides.slice(-3).map(slide => slide.machineSlug), ['shrink-tunnel-machine', 'flexible-roller-conveyor', 'modular-belt-conveyor']);
+  assert.deepEqual(slides.slice(-4, -1).map(slide => slide.machineSlug), ['shrink-tunnel-machine', 'flexible-roller-conveyor', 'modular-belt-conveyor']);
+  assert.equal(slides.at(-1).machineSlug, 'carton-stretch-wrapping-machine');
+  const keys = new Set();
+  for (const slide of slides) {
+    const hero = media.heroMachineVideo(slide.id, slide.detailHref);
+    if (!hero) continue;
+    const key = slide.machineSlug;
+    keys.add(key);
+    const preview = media.machineIllustration(key);
+    const detail = media.productIllustration(key);
+    assert.equal(new Set([hero.src, preview.src, detail.src]).size, 3);
+    for (const file of [hero, preview, detail]) {
+      assert(fs.statSync('public' + file.src).size > 0);
+      assert(fs.statSync('public' + file.poster).size > 0);
+    }
+    assert(fs.statSync('public' + preview.src).size < 700000);
+    assert.equal(media.machineVideoSchema(key, 'https://example.com'), undefined);
+  }
+  assert.equal(keys.size, 7);
   const illustration = media.heroMachineVideo(slides[0].id, slides[0].detailHref);
   assert.equal(illustration.illustration, true);
   assert.equal(media.machineVideoSchema(slides[0].machineSlug, 'https://example.com'), undefined);
@@ -158,7 +176,7 @@ test('all 25 original carousel identities survive in 28 slides independently of 
     assert(fs.existsSync('public' + detail.src));
   }
   const automatic = media.heroMachineVideo(slides[2].id, slides[2].detailHref);
-  assert.equal(automatic.src, '/videos/machines/automatic-l-sealer-hero.webm');
+  assert.equal(automatic.src, '/videos/machines/v2-l-sealer-hero.webm');
   assert.equal(media.heroMachineVideo(slides[2].id, slides[3].detailHref), undefined);
   assert.equal(media.machineIllustration(slides[3].machineSlug), undefined);
   for (const video of [automatic, media.automaticLPreview]) {

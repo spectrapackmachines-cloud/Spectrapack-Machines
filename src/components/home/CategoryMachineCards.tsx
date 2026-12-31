@@ -66,11 +66,13 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
       <div className={styles.content}>
         <span className={styles.eyebrow} data-card-field="eyebrow">{category.accent}</span>
         <h3 id={`category-title-${category.slug}`} className={styles.title} data-card-field="title">{title}</h3>
-        <p className={styles.description} data-card-field="description">{machineHeroSummary(category.slug, '')}</p>
+        <p className={styles.description} data-card-field="description">{machineHeroSummary(media.machineSlug || category.slug, category.slug === 'carton-stretch-wrapping-machine' ? category.description : '')}</p>
         <p className={styles.previewStatus}>{media.video?.illustration ? 'AI-generated operating illustration' : media.video ? 'Reviewed 10-second operating preview' : 'Image reference · verified video unavailable'}</p>
         <span className={styles.count}>{category.machineCount} {category.machineCount === 1 ? 'machine' : 'machines'}</span>
         {media.machineSlug === automaticLSlug && <Link href={automaticLHref} className={styles.link}>View Automatic L Sealer <ArrowRight size={15} aria-hidden="true" /></Link>}
-        <Link href={`/products/category/${category.slug}`} className={styles.link} aria-label={`View ${category.name} category`}>View category <ArrowRight size={15} aria-hidden="true" /></Link>
+        {category.slug === 'carton-stretch-wrapping-machine' ? (
+          <Link href={`/products/${category.slug}`} className={styles.link}>View machine <ArrowRight size={15} aria-hidden="true" /></Link>
+        ) : <Link href={`/products/category/${category.slug}`} className={styles.link} aria-label={`View ${category.name} category`}>View category <ArrowRight size={15} aria-hidden="true" /></Link>}
       </div>
     </article>
   </li>;

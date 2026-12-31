@@ -39,7 +39,7 @@ export default function ProductPageClient({
   operationContent?: ReactNode;
 }) {
   const illustration = productIllustration(product.slug);
-  const categoryHref = `/products/category/${product.categorySlug || categoryToSlug(product.category)}`;
+  const categoryHref = product.slug === 'carton-stretch-wrapping-machine' ? '/products' : `/products/category/${product.categorySlug || categoryToSlug(product.category)}`;
   const [form, setForm] = useState({
     name: '',
     email: '',

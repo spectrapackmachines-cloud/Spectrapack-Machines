@@ -172,6 +172,11 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // Bump the filename version when replacing a cached machine clip or poster.
+      ...['/videos/machines/v2-:asset', '/images/machine-videos/v2-:asset'].map(source => ({
+        source,
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      })),
       {
         source: '/downloads/android-release.json',
         headers: [

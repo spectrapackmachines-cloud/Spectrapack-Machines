@@ -97,7 +97,10 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
     synchronize.current = syncPlayback;
     element.addEventListener('play', onPlay);
     element.addEventListener('pause', onPause);
-    const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; syncPlayback(); }, { threshold: 0.35 });
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+      syncPlayback();
+    }, { threshold: [0, 0.35] });
     observer.observe(element);
     reducedMotion.addEventListener('change', syncPlayback);
     connection?.addEventListener?.('change', syncPlayback);

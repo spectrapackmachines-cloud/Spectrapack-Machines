@@ -18,69 +18,55 @@ export type MachineVideo = {
 // Illustrations are display-only and never supply verified product video metadata.
 export type DisplayVideo = Pick<MachineVideo, 'src' | 'poster' | 'title' | 'durationSeconds'> & { source: MachineVideo['source'] | 'supplied'; illustration?: boolean };
 
-const boxSealerIllustration: DisplayVideo = {
-  title: 'Automatic Web Sealer with Shrink Tunnel (AI illustration)',
-  src: '/videos/machines/automatic-web-sealer-card.mp4',
-  poster: '/images/machine-videos/automatic-web-sealer-box-e17a4680.webp',
-  source: 'gemini',
-  durationSeconds: 10,
-  illustration: true,
-};
-
-const boxSealerHero: DisplayVideo = {
-  ...boxSealerIllustration,
-  src: '/videos/machines/automatic-web-sealer-hero.webm',
-  poster: '/images/machine-videos/automatic-web-sealer-hero.webp',
-};
-
 export const automaticLHref = '/products/automatic-l-sealer-spalst-303';
 export const automaticLSlug = 'fully-automatic-l-sealer-with-shrink-tunnel-machine';
-
-export const automaticLPreview: DisplayVideo = {
-  title: 'Automatic L Sealer with Shrink Tunnel',
-  src: '/videos/machines/automatic-l-sealer.mp4',
-  poster: '/images/machine-videos/automatic-l-sealer.webp',
-  source: 'supplied',
-  durationSeconds: 10,
-  illustration: true,
+export const cartonWrapper: ProductData = {
+  slug: 'carton-stretch-wrapping-machine',
+  title: 'Carton Stretch Wrapping Machine',
+  category: 'Carton Stretch Wrapping',
+  modelNo: '',
+  shortDesc: 'Wrap individual cartons in stretch film before dispatch.',
+  description: 'The turntable rotates the carton while the film carriage feeds stretch film around the box. Share the carton dimensions, weight and required output to check the setup with your own packs.',
+  image: '/images/machine-videos/v2-carton-wrap.webp',
+  imageAlt: 'Carton on the stretch wrapping turntable',
+  features: ['Rotating carton platform', 'Vertical film carriage', 'Stretch film wrapping for individual cartons'],
+  specs: {},
+  faqs: [],
 };
 
-const automaticLHero: DisplayVideo = {
-  ...automaticLPreview,
-  src: '/videos/machines/automatic-l-sealer-hero.webm',
-  poster: '/images/machine-videos/automatic-l-sealer-hero.webp',
-};
-
-const palletPreview: DisplayVideo = {
-  title: 'Pallet Stretch Wrapping Machine',
-  src: '/videos/machines/pallet-stretch-wrapping-card.mp4',
-  poster: '/images/machine-videos/pallet-stretch-wrapping.webp',
-  source: 'supplied',
-  durationSeconds: 10,
-  illustration: true,
-};
-
-const palletHero: DisplayVideo = {
-  ...palletPreview,
-  src: '/videos/machines/pallet-stretch-wrapping-muted-hero.webm',
-  poster: '/images/machine-videos/pallet-stretch-wrapping-hero.webp',
-};
-
-export function machineIllustration(slug: string) {
-  if (slug === 'pallet-stretch-wrapping') return palletPreview;
-  if (slug === automaticLSlug) return automaticLPreview;
-  return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerIllustration : undefined;
+// Each placement has a separate encode. Only the detail MP4 contains audio.
+function suppliedClip(key: string, title: string) {
+  const base = '/videos/machines/v2-' + key;
+  const poster = '/images/machine-videos/v2-' + key;
+  const card: DisplayVideo = {
+    title, source: 'supplied', durationSeconds: 10, illustration: true,
+    src: base + '-card.mp4', poster: poster + '-card.webp',
+  };
+  return {
+    card,
+    hero: { ...card, src: base + '-hero.webm', poster: poster + '-hero.webp' },
+    product: { ...card, src: base + '.mp4', poster: poster + '.webp' },
+  };
 }
 
-// Only detail pages use the original audio. Card and carousel assets have no audio stream.
-const productClips = new Map<string, DisplayVideo>([
-  [automaticLSlug, { ...automaticLPreview, src: '/videos/machines/automatic-l-sealer-sound.mp4' }],
-  ['automatic-web-sealer-with-shrink-tunnel-box', { ...boxSealerIllustration, src: '/videos/machines/automatic-web-sealer-box-e17a4680.mp4' }],
-  ['pallet-stretch-wrapping', { ...palletPreview, src: '/videos/machines/pallet-stretch-wrapping.mp4' }],
+const lSealer = suppliedClip('l-sealer', 'Automatic L Sealer with Shrink Tunnel');
+export const automaticLPreview = lSealer.card;
+const supplied = new Map([
+  [automaticLSlug, lSealer],
+  ['automatic-web-sealer-with-shrink-tunnel-box', suppliedClip('boxes', 'Automatic Web Sealer for Boxes')],
+  ['automatic-web-sealer-with-shrink-tunnel-bottles', suppliedClip('bottles', 'Automatic Web Sealer for Bottles')],
+  ['automatic-carton-taping-with-box-strapping', suppliedClip('taping', 'Automatic Carton Taping with Box Strapping')],
+  ['automatic-bottle-labeling-machine', suppliedClip('labelling', 'Automatic Bottle Labelling Machine')],
+  ['pallet-stretch-wrapping', suppliedClip('pallet', 'Pallet Stretch Wrapping Machine')],
+  [cartonWrapper.slug, suppliedClip('carton-wrap', cartonWrapper.title)],
 ]);
 
+export function machineIllustration(slug: string) {
+  return supplied.get(slug)?.card;
+}
+
 export function productIllustration(slug: string) {
-  return productClips.get(slug);
+  return supplied.get(slug)?.product;
 }
 
 // Only reviewed, exported files belong here. Never publish generation URLs,
@@ -124,6 +110,9 @@ export function machineVideoMimeType(video: MachineVideo) {
 }
 
 export function categoryMachinePreview(category: CategoryCardData, products: ProductData[]) {
+  if (category.slug === cartonWrapper.slug) {
+    return { image: cartonWrapper.image, imageAlt: cartonWrapper.imageAlt, machineSlug: cartonWrapper.slug, video: machineIllustration(cartonWrapper.slug) };
+  }
   if (category.slug === 'l-sealer-with-shrink-tunnel') {
     return {
       image: catalogueReferences[automaticLSlug].image,
@@ -147,6 +136,7 @@ export function categoryMachinePreview(category: CategoryCardData, products: Pro
 }
 
 const heroModels: Record<string, string> = {
+  'custom-1775110186198-wma4ln': 'automatic-web-sealer-with-shrink-tunnel-bottles',
   'custom-1775110170502-2x1dkv': 'pallet-stretch-wrapping',
   'pallet-stretch-wrapping-machines': 'pallet-stretch-wrapping',
   'featured-liquid-filling-line': 'automatic-liquid-filling-line-setup',
@@ -177,10 +167,9 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
     : Object.hasOwn(heroModels, slideId) ? heroModels[slideId] : undefined;
   if (!slug) return undefined;
   const matchesProduct = detailHref === `/products/${slug}`;
-  if (slug === automaticLSlug && (matchesProduct || detailHref === automaticLHref)) return automaticLHero;
+  if (slug === automaticLSlug && (matchesProduct || detailHref === automaticLHref)) return lSealer.hero;
   if (!matchesProduct) return undefined;
-  if (slug === 'pallet-stretch-wrapping') return palletHero;
-  return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerHero : machineVideo(slug);
+  return supplied.get(slug)?.hero ?? machineVideo(slug);
 }
 
 // Keep the original carousel and place the four requested models first.
@@ -199,7 +188,7 @@ export function buildMachineVideoSlides(
     .filter((p): p is ProductData => Boolean(p));
   const toSlide = (product: ProductData, priority = false): HeroCarouselSlide => {
     const quoteHref = `/contact?machine=${encodeURIComponent(product.title)}&source=home-hero`;
-    const published = products.some((p) => p.slug === product.slug);
+    const published = product.slug === cartonWrapper.slug || products.some((p) => p.slug === product.slug);
     const reference = catalogueReferences[product.slug];
     return {
       id: `${priority ? 'priority' : 'machine-video'}-${product.slug}`,
@@ -236,5 +225,6 @@ export function buildMachineVideoSlides(
   const existing = new Set([...first, ...originals].map((slide) => slide.detailHref));
   const supplemental = ['shrink-tunnel-machine', 'flexible-roller-conveyor', 'modular-belt-conveyor'];
   const extras = supplemental.map((slug) => products.find((product) => product.slug === slug)).filter((product): product is ProductData => Boolean(product) && !existing.has(`/products/${product!.slug}`)).map((product) => toSlide(product));
+  if (!existing.has('/products/' + cartonWrapper.slug)) extras.push(toSlide(cartonWrapper));
   return [...first, ...originals, ...extras].map((slide) => ({ ...slide, referenceImage: heroReferenceImage(slide.id, slide.machineSlug) || slide.referenceImage, imageAlt: ['featured-liquid-filling-line', 'featured-atta-packaging-line'].includes(slide.id) || slide.machineSlug === 'automatic-liquid-filling-line-setup' ? `${slide.title} layout reference; source and configuration unverified` : slide.imageAlt, title: machineHeroTitle(slide.machineSlug || slide.id, slide.title), subtitle: machineHeroSummary(slide.machineSlug || slide.id, slide.subtitle), description: plainCarouselText(slide.description) }));
 }

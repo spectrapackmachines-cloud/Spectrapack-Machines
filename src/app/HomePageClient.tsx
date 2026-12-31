@@ -5,7 +5,7 @@ import QuoteDialog from '@/components/forms/QuoteDialog';
 import SpamShieldFields from '@/components/forms/SpamShieldFields';
 import CategoryHeroCarousel from '@/components/home/CategoryHeroCarousel';
 import CategoryMachineCards from '@/components/home/CategoryMachineCards';
-import { buildMachineVideoSlides } from '@/lib/machine-videos';
+import { buildMachineVideoSlides, cartonWrapper } from '@/lib/machine-videos';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import Counter from '@/components/ui/Counter';
 import type { CategoryRecord } from '@/lib/cms';
@@ -113,6 +113,11 @@ export default function HomePageClient({
     initialProducts,
     resolveHeroSlidesForDisplay(buildHeroSlides(productGroups, categoryCards, initialHeroSettings)),
   );
+  const displayedCards = categoryCards.some(card => card.slug === cartonWrapper.slug) ? categoryCards : [
+    ...categoryCards,
+    { slug: cartonWrapper.slug, name: cartonWrapper.title, accent: 'Carton Packaging', image: cartonWrapper.image,
+      description: cartonWrapper.shortDesc, machineCount: 1, sortOrder: categoryCards.length },
+  ];
   const leadPhoneError = leadForm.phoneNumber
     ? getPhoneValidationMessage(leadForm.phoneCountry, leadForm.phoneNumber)
     : '';
@@ -261,7 +266,7 @@ export default function HomePageClient({
             </div>
           </AnimatedSection>
 
-          <CategoryMachineCards categories={categoryCards} products={initialProducts} />
+          <CategoryMachineCards categories={displayedCards} products={initialProducts} />
         </div>
       </section>
 

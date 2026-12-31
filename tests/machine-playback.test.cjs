@@ -22,6 +22,17 @@ test('illustrations attempt sound first and retry muted when autoplay is blocked
   media.unmount();
 });
 
+test('barely visible cards do not start a video download', () => {
+  const media = fixture();
+  media.enter(true, 0.1);
+  assert.equal(media.element.plays, 0);
+  media.enter(true, 0.5);
+  assert.equal(media.element.plays, 1);
+  media.enter(true, 0.1);
+  assert(media.element.paused);
+  media.unmount();
+});
+
 class Events {
   listeners = new Map();
   addEventListener(name, listener) {
@@ -125,7 +136,7 @@ function fixture({ autoPlay = true, paused = false, reduced = false, saveData = 
   render();
   return {
     element, render, flush,
-    enter(inView = true) { for (const observer of observers) observer.callback([{ isIntersecting: inView }]); flush(); },
+    enter(inView = true, intersectionRatio = inView ? 1 : 0) { for (const observer of observers) observer.callback([{ isIntersecting: inView, intersectionRatio }]); flush(); },
     hide(hidden = true) { document.hidden = hidden; document.dispatch('visibilitychange'); flush(); },
     motion(value) { preference.matches = value; preference.dispatch('change'); flush(); },
     dataSaving(value) { connection.saveData = value; connection.dispatch('change'); flush(); },
