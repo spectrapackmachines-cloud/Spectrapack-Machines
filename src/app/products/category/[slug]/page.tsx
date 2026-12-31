@@ -1,7 +1,7 @@
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import MachineMedia from '@/components/machines/MachineMedia';
-import { automaticLHref, automaticLPreview, machineIllustration, pasteFiller } from '@/lib/machine-videos';
+import { augerFeeder, automaticLHref, automaticLPreview, machineIllustration, pasteFiller } from '@/lib/machine-videos';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -80,9 +80,11 @@ const buildCategoryEntries = (
     });
   });
 
-  const pasteCategory = entries.get(pasteFiller.slug);
-  if (pasteCategory && !pasteCategory.items.some(item => item.slug === pasteFiller.slug)) {
-    pasteCategory.items = [...pasteCategory.items, pasteFiller];
+  for (const product of [pasteFiller, augerFeeder]) {
+    const category = entries.get(product.categorySlug || product.slug);
+    if (category && !category.items.some(item => item.slug === product.slug)) {
+      category.items = [...category.items, product];
+    }
   }
 
   return Array.from(entries.values()).sort(

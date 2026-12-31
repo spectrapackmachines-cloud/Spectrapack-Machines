@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { CategoryCardData } from '@/lib/home-hero';
 import type { ProductData } from '@/lib/data';
-import { automaticLHref, automaticLSlug, categoryMachinePreview } from '@/lib/machine-videos';
+import { augerFeeder, automaticLHref, automaticLSlug, categoryMachinePreview } from '@/lib/machine-videos';
 import { machineHeroSummary, machineHeroTitle, referenceImageViewBox } from '@/lib/machine-experience';
 import { shouldBypassNextImageOptimization } from '@/lib/image-utils';
 import MachineMedia from '@/components/machines/MachineMedia';
@@ -52,6 +52,7 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
   const [imageFailed, setImageFailed] = useState(false);
   const media = categoryMachinePreview(category, products);
   useEffect(() => { setImageFailed(false); }, [media.image]);
+  const directLink = category.slug === 'carton-stretch-wrapping-machine' || category.slug === augerFeeder?.slug;
   const title = machineHeroTitle(category.slug, category.name);
   return <li className={styles.item}>
     <article className={styles.card} data-category-card={category.slug} aria-labelledby={`category-title-${category.slug}`}
@@ -66,11 +67,11 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
       <div className={styles.content}>
         <span className={styles.eyebrow} data-card-field="eyebrow">{category.accent}</span>
         <h3 id={`category-title-${category.slug}`} className={styles.title} data-card-field="title">{title}</h3>
-        <p className={styles.description} data-card-field="description">{machineHeroSummary(media.machineSlug || category.slug, category.slug === 'carton-stretch-wrapping-machine' ? category.description : '')}</p>
+        <p className={styles.description} data-card-field="description">{machineHeroSummary(media.machineSlug || category.slug, directLink ? category.description : '')}</p>
         <p className={styles.previewStatus}>{media.video?.illustration ? 'AI-generated operating illustration' : media.video ? 'Reviewed 10-second operating preview' : 'Image reference · verified video unavailable'}</p>
         <span className={styles.count}>{category.machineCount} {category.machineCount === 1 ? 'machine' : 'machines'}</span>
         {media.machineSlug === automaticLSlug && <Link href={automaticLHref} className={styles.link}>View Automatic L Sealer <ArrowRight size={15} aria-hidden="true" /></Link>}
-        {category.slug === 'carton-stretch-wrapping-machine' ? (
+        {directLink ? (
           <Link href={`/products/${category.slug}`} className={styles.link}>View machine <ArrowRight size={15} aria-hidden="true" /></Link>
         ) : <Link href={`/products/category/${category.slug}`} className={styles.link} aria-label={`View ${category.name} category`}>View category <ArrowRight size={15} aria-hidden="true" /></Link>}
       </div>

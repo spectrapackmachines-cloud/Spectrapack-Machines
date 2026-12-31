@@ -49,6 +49,22 @@ export const pasteFiller: ProductData = {
   faqs: [],
 };
 
+const verticalBandSlug = 'vertical-band-sealer-machine-indian-model';
+export const augerFeeder: ProductData = {
+  slug: 'automatic-auger-powder-filling-machine-with-screw-conveyor-feeder',
+  title: 'Automatic Auger Powder Filling Machine with Screw Conveyor Feeder',
+  category: 'Auger Filler Machine',
+  categorySlug: 'auger-filler-machine',
+  modelNo: '',
+  shortDesc: 'A screw conveyor feeds powder into the auger hopper for measured filling.',
+  description: 'The inclined screw conveyor transfers powder from a low loading hopper to the filling head. The auger dispenses each portion into the container below. Share the powder type, target fill weight and container size to arrange a trial.',
+  image: '/images/machine-videos/v2-auger-feeder.webp',
+  imageAlt: 'Auger powder filler with inclined screw conveyor and loading hopper',
+  features: ['Low loading hopper', 'Inclined screw conveyor', 'Auger dosing into containers'],
+  specs: {},
+  faqs: [],
+};
+
 // Each placement has a separate encode. Only the detail MP4 contains audio.
 function suppliedClip(key: string, title: string) {
   const base = '/videos/machines/v2-' + key;
@@ -68,6 +84,10 @@ const lSealer = suppliedClip('l-sealer', 'Automatic L Sealer with Shrink Tunnel'
 export const automaticLPreview = lSealer.card;
 const supplied = new Map([
   [automaticLSlug, lSealer],
+  [verticalBandSlug, suppliedClip('vertical-band', 'Vertical Band Sealer Machine')],
+  ['auger-filler-machine', suppliedClip('auger', 'Auger Filler Machine')],
+  [augerFeeder.slug, suppliedClip('auger-feeder', augerFeeder.title)],
+  ['semi-automatic-web-sealer-with-shrink-tunnel', suppliedClip('semi-web', 'Semi-Automatic Web Sealer with Shrink Tunnel')],
   ['automatic-capping-machine', suppliedClip('capping', 'Automatic Bottle Capping Machine')],
   ['automatic-turntable-machine', suppliedClip('turntable', 'Automatic Turntable Machine')],
   [pasteFiller.slug, suppliedClip('paste', pasteFiller.title)],
@@ -130,8 +150,13 @@ export function machineVideoMimeType(video: MachineVideo) {
 }
 
 export function categoryMachinePreview(category: CategoryCardData, products: ProductData[]) {
-  if (category.slug === cartonWrapper.slug) {
-    return { image: cartonWrapper.image, imageAlt: cartonWrapper.imageAlt, machineSlug: cartonWrapper.slug, video: machineIllustration(cartonWrapper.slug) };
+  const standalone = [cartonWrapper, augerFeeder].find(item => item.slug === category.slug);
+  if (standalone) {
+    return { image: standalone.image, imageAlt: standalone.imageAlt, machineSlug: standalone.slug, video: machineIllustration(standalone.slug) };
+  }
+  if (category.slug === 'band-sealing-machines') {
+    const vertical = products.find(item => item.slug === verticalBandSlug);
+    if (vertical) return { image: vertical.image, imageAlt: vertical.imageAlt, machineSlug: vertical.slug, video: machineIllustration(vertical.slug) };
   }
   if (category.slug === 'l-sealer-with-shrink-tunnel') {
     return {
@@ -210,7 +235,7 @@ export function buildMachineVideoSlides(
     .filter((p): p is ProductData => Boolean(p));
   const toSlide = (product: ProductData, priority = false): HeroCarouselSlide => {
     const quoteHref = `/contact?machine=${encodeURIComponent(product.title)}&source=home-hero`;
-    const published = product.slug === cartonWrapper.slug || products.some((p) => p.slug === product.slug);
+    const published = product.slug === cartonWrapper.slug || product.slug === augerFeeder.slug || products.some((p) => p.slug === product.slug);
     const reference = catalogueReferences[product.slug];
     return {
       id: `${priority ? 'priority' : 'machine-video'}-${product.slug}`,
@@ -250,6 +275,9 @@ export function buildMachineVideoSlides(
   const existing = new Set([...first, ...originals].map((slide) => slide.detailHref));
   const supplemental = ['shrink-tunnel-machine', 'flexible-roller-conveyor', 'modular-belt-conveyor'];
   const extras = supplemental.map((slug) => products.find((product) => product.slug === slug)).filter((product): product is ProductData => Boolean(product) && !existing.has(`/products/${product!.slug}`)).map((product) => toSlide(product));
-  if (!existing.has('/products/' + cartonWrapper.slug)) extras.push(toSlide(cartonWrapper));
+  const vertical = products.find(product => product.slug === verticalBandSlug);
+  for (const product of [cartonWrapper, vertical, augerFeeder]) {
+    if (product && !existing.has('/products/' + product.slug)) extras.push(toSlide(product));
+  }
   return [...first, ...originals, ...extras].map((slide) => ({ ...slide, referenceImage: heroReferenceImage(slide.id, slide.machineSlug) || slide.referenceImage, imageAlt: ['featured-liquid-filling-line', 'featured-atta-packaging-line'].includes(slide.id) || slide.machineSlug === 'automatic-liquid-filling-line-setup' ? `${slide.title} layout reference; source and configuration unverified` : slide.imageAlt, title: machineHeroTitle(slide.machineSlug || slide.id, slide.title), subtitle: machineHeroSummary(slide.machineSlug || slide.id, slide.subtitle), description: plainCarouselText(slide.description) }));
 }

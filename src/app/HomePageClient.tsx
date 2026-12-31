@@ -5,7 +5,7 @@ import QuoteDialog from '@/components/forms/QuoteDialog';
 import SpamShieldFields from '@/components/forms/SpamShieldFields';
 import CategoryHeroCarousel from '@/components/home/CategoryHeroCarousel';
 import CategoryMachineCards from '@/components/home/CategoryMachineCards';
-import { buildMachineVideoSlides, cartonWrapper, pasteFiller } from '@/lib/machine-videos';
+import { augerFeeder, buildMachineVideoSlides, cartonWrapper, pasteFiller } from '@/lib/machine-videos';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import Counter from '@/components/ui/Counter';
 import type { CategoryRecord } from '@/lib/cms';
@@ -116,11 +116,14 @@ export default function HomePageClient({
   const cardProducts = initialProducts.some(product => product.slug === pasteFiller.slug)
     ? initialProducts : [...initialProducts, pasteFiller];
   const cardsWithPaste = buildCategoryCards(groupProductsByCategory(cardProducts), initialCategories);
-  const displayedCards = cardsWithPaste.some(card => card.slug === cartonWrapper.slug) ? cardsWithPaste : [
-    ...cardsWithPaste,
-    { slug: cartonWrapper.slug, name: cartonWrapper.title, accent: 'Carton Packaging', image: cartonWrapper.image,
-      description: cartonWrapper.shortDesc, machineCount: 1, sortOrder: categoryCards.length },
-  ];
+  const displayedCards = [...cardsWithPaste];
+  for (const product of [cartonWrapper, augerFeeder]) {
+    if (displayedCards.some(card => card.slug === product.slug)) continue;
+    displayedCards.push({
+      slug: product.slug, name: product.title, accent: product.category, image: product.image,
+      description: product.shortDesc, machineCount: 1, sortOrder: displayedCards.length,
+    });
+  }
   const leadPhoneError = leadForm.phoneNumber
     ? getPhoneValidationMessage(leadForm.phoneCountry, leadForm.phoneNumber)
     : '';

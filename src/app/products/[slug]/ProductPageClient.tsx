@@ -153,7 +153,7 @@ export default function ProductPageClient({
               </div>
               <div className={illustration ? `${styles.heroImage} ${styles.videoShowcase}` : styles.heroImage}>
                 <MachineMedia title={product.title} image={product.image} imageAlt={product.imageAlt} video={illustration ?? video} priority autoPlay sound={Boolean(illustration)} />
-                {product.slug === 'semi-automatic-web-sealer-with-shrink-tunnel' && <p style={{ fontSize: '.8125rem', lineHeight: 1.6, color: 'var(--text-secondary)', marginTop: '.75rem' }}>The <a href="/catalog/spectra-pack-machines-catalog.pdf#page=3">page 3 catalogue configuration ({product.modelNo})</a> differs visually from this product-reference photo. Confirm the exact sealer, tunnel and included assembly in the quotation; the two configurations are not verified as identical.</p>}
+                {!illustration && product.slug === 'semi-automatic-web-sealer-with-shrink-tunnel' && <p style={{ fontSize: '.8125rem', lineHeight: 1.6, color: 'var(--text-secondary)', marginTop: '.75rem' }}>The <a href="/catalog/spectra-pack-machines-catalog.pdf#page=3">page 3 catalogue configuration ({product.modelNo})</a> differs visually from this product-reference photo. Confirm the exact sealer, tunnel and included assembly in the quotation; the two configurations are not verified as identical.</p>}
               </div>
               <div className={styles.heroText}>
                 <p className={styles.heroDesc}>{renderDescription(product.description)}</p>
