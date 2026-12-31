@@ -113,23 +113,23 @@ test('reviewed clips preserve provider metadata without a visible video caption'
   }
 });
 
-test('homepage excludes the eight removed slides and preserves remaining order', () => {
+test('homepage excludes the nine removed slides and preserves remaining order', () => {
   const snapshot = JSON.parse(fs.readFileSync('tests/fixtures/hero-catalogue-2026-12-30.json', 'utf8'));
   const configured = snapshot.originalSlides.map(slide => ({ ...slide, accent: '', subtitle: '', description: '**Original** catalogue reference', imageAlt: slide.title, quoteHref: '/contact', highlights: [], machineCount: 1 }));
   const media = mediaWith(undefined);
   const slides = media.buildMachineVideoSlides(snapshot.products, configured);
-  assert.equal(slides.length, 23);
-  assert.equal(new Set(slides.map(slide => slide.id)).size, 23);
+  assert.equal(slides.length, 22);
+  assert.equal(new Set(slides.map(slide => slide.id)).size, 22);
   assert.deepEqual(slides.slice(0, 3).map(slide => slide.machineSlug), ['automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel', 'fully-automatic-l-sealer-with-shrink-tunnel-machine']);
-  assert.equal(slides[3].id, 'featured-atta-packaging-line');
+  assert(!slides.some(slide => slide.id === 'featured-atta-packaging-line'));
   const priorityLinks = new Set(slides.slice(0, 3).map(slide => slide.detailHref));
   const semiL = 'l-sealer-with-shrink-tunnel-machine';
   const removedLinks = new Set(['/products/' + semiL, '/products/' + semiL + '-indian']);
   assert(!slides.some(slide => removedLinks.has(slide.detailHref) || slide.machineSlug === semiL));
-  const retained = configured.filter(slide => !removedLinks.has(slide.detailHref) && !['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines'].includes(slide.id));
+  const retained = configured.filter(slide => slide.id !== 'featured-atta-packaging-line' && !removedLinks.has(slide.detailHref) && !['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines'].includes(slide.id));
   assert(!slides.some(slide => ['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'shrink-wrapping-machines', 'vacuum-packaging-machines', 'machine-video-shrink-tunnel-machine'].includes(slide.id)));
-  assert.deepEqual(slides.slice(4, -5).map(slide => slide.id), retained
-    .filter(slide => slide.id !== 'featured-atta-packaging-line' && !priorityLinks.has(slide.detailHref))
+  assert.deepEqual(slides.slice(3, -5).map(slide => slide.id), retained
+    .filter(slide => !priorityLinks.has(slide.detailHref))
     .map(slide => slide.id));
   for (const original of retained) assert(slides.some(slide => slide.detailHref === original.detailHref), `Original machine destination missing: ${original.id}`);
   assert.equal(slides[2].detailHref, '/products/automatic-l-sealer-spalst-303');
@@ -289,7 +289,9 @@ test('category previews respond to mouse and keyboard focus without autoplay on 
     'react/jsx-runtime': require('react/jsx-runtime'), 'next/image': marker, 'next/link': marker,
     'lucide-react': { ArrowRight: marker }, '@/lib/machine-videos': { categoryMachinePreview: () => preview },
     '@/lib/machine-experience': loadSource('src/lib/machine-experience.ts'), '@/lib/image-utils': { shouldBypassNextImageOptimization: () => false },
-    '@/components/machines/MachineYouTube': marker,
+    '@/components/machines/MachineYouTube': loadSource('src/components/machines/MachineYouTube.tsx', {
+      'react/jsx-runtime': require('react/jsx-runtime'), './MachineYouTube.module.css': {}, '@/lib/machine-demos': loadSource('src/lib/machine-demos.ts'),
+    }),
     '@/components/machines/MachineMedia': marker, './CategoryMachineCards.module.css': {},
   }).default;
   const list = Cards({ categories: [{ name: 'Machines', slug: 'machines', description: '', accent: '', machineCount: 1 }], products: [] });
@@ -305,9 +307,12 @@ test('category previews respond to mouse and keyboard focus without autoplay on 
 });
 
 test('YouTube demos distinguish web sealer variants and omit unmatched machines', () => {
-  const { default: Demo } = loadSource('src/components/machines/MachineYouTube.tsx', {
-    'react/jsx-runtime': require('react/jsx-runtime'), './MachineYouTube.module.css': {},
+  const { default: Demo, demosFirst } = loadSource('src/components/machines/MachineYouTube.tsx', {
+    'react/jsx-runtime': require('react/jsx-runtime'), './MachineYouTube.module.css': {}, '@/lib/machine-demos': loadSource('src/lib/machine-demos.ts'),
   });
+  const items = ['one', 'portable-shrink-tunnel', 'two', 'band-sealer-machine'];
+  assert.deepEqual(demosFirst(items, slug => slug), [items[1], items[3], items[0], items[2]]);
+  assert.equal(items[0], 'one');
   const link = slug => Demo({ slug, title: 'Machine', active: false });
   assert.equal(link('automatic-web-sealer-with-shrink-tunnel-box').props.href, 'https://www.youtube.com/watch?v=vRTH8c58LgA');
   const bottles = link('automatic-web-sealer-with-shrink-tunnel-bottles');

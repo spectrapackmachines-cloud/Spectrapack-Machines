@@ -1,6 +1,6 @@
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
-import MachineYouTube from '@/components/machines/MachineYouTube';
+import MachineYouTube, { demosFirst } from '@/components/machines/MachineYouTube';
 import MachineMedia from '@/components/machines/MachineMedia';
 import { augerFeeder, automaticLHref, automaticLPreview, automaticLSlug, machineIllustration, pasteFiller, volumetricFiller } from '@/lib/machine-videos';
 import Image from 'next/image';
@@ -162,6 +162,7 @@ export default async function ProductCategoryPage({ params }: Props) {
     .filter((entry) => entry.slug !== params.slug)
     .slice(0, 4);
   const primaryPhone = COMPANY_INFO.phone[0].replace(/\s+/g, '');
+  const orderedProducts = demosFirst(activeCategory.items, product => product.slug);
   const categoryUrl = `${COMPANY_INFO.website}/products/category/${activeCategory.slug}`;
   const structuredData = [
     {
@@ -173,7 +174,7 @@ export default async function ProductCategoryPage({ params }: Props) {
       url: categoryUrl,
       mainEntity: {
         '@type': 'ItemList',
-        itemListElement: activeCategory.items.map((product, index) => ({
+        itemListElement: orderedProducts.map((product, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           name: product.title,
@@ -291,6 +292,7 @@ export default async function ProductCategoryPage({ params }: Props) {
                     <div className={styles.productInfo}>
                       <span className={styles.productModel}>SPALST-303</span>
                       <h3 className={styles.productName}>{automaticLPreview.title}</h3>
+                      <p className={styles.productDesc}>Automatically seals film around each pack before it enters the shrink tunnel.</p>
                       <MachineYouTube slug={automaticLSlug} title={automaticLPreview.title} />
                       <Link href={automaticLHref} className={styles.productLink}>
                         View Details <ArrowRight size={14} />
@@ -298,7 +300,7 @@ export default async function ProductCategoryPage({ params }: Props) {
                     </div>
                   </article>
                 )}
-              {activeCategory.items.map((product, index) => {
+              {orderedProducts.map((product, index) => {
                 const illustration = machineIllustration(product.slug);
                 return (
                   <AnimatedSection key={product.slug} delay={index * 0.05}>

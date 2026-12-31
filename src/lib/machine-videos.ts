@@ -239,6 +239,7 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
 }
 
 const excludedHomeSlides = new Set([
+  'featured-atta-packaging-line',
   'web-sealer-machines',
   'sealing-machines',
   'pneumatic-impulse-sealing',
@@ -299,8 +300,6 @@ export function buildMachineVideoSlides(
     const product = products.find((item) => slide.detailHref === `/products/${item.slug}`) ?? PRODUCTS.find((item) => item.slug === slide.id);
     return product ? { ...slide, machineSlug: product.slug, modelNo: machineModelIdentifier(product.modelNo), productionSpec: productionSpecification(product.specs), referenceImage: catalogueReferences[product.slug]?.image || product.image } : slide;
   });
-  const attaIndex = originals.findIndex((slide) => slide.id === 'featured-atta-packaging-line');
-  if (attaIndex > 0) originals.unshift(...originals.splice(attaIndex, 1));
 
   const existing = new Set([...first, ...originals].map((slide) => slide.detailHref));
   const supplemental = ['flexible-roller-conveyor', 'modular-belt-conveyor'];
@@ -309,5 +308,5 @@ export function buildMachineVideoSlides(
   for (const product of [cartonWrapper, vertical, augerFeeder]) {
     if (product && !existing.has('/products/' + product.slug)) extras.push(toSlide(product));
   }
-  return [...first, ...originals, ...extras].map((slide) => ({ ...slide, referenceImage: heroReferenceImage(slide.id, slide.machineSlug) || slide.referenceImage, imageAlt: ['featured-liquid-filling-line', 'featured-atta-packaging-line'].includes(slide.id) || slide.machineSlug === 'automatic-liquid-filling-line-setup' ? `${slide.title} layout reference; source and configuration unverified` : slide.imageAlt, title: machineHeroTitle(slide.machineSlug || slide.id, slide.title), subtitle: machineHeroSummary(slide.machineSlug || slide.id, slide.subtitle), description: plainCarouselText(slide.description) }));
+  return [...first, ...originals, ...extras].map((slide) => ({ ...slide, referenceImage: heroReferenceImage(slide.id, slide.machineSlug) || slide.referenceImage, imageAlt: slide.id === 'featured-liquid-filling-line' || slide.machineSlug === 'automatic-liquid-filling-line-setup' ? `${slide.title} layout reference; source and configuration unverified` : slide.imageAlt, title: machineHeroTitle(slide.machineSlug || slide.id, slide.title), subtitle: machineHeroSummary(slide.machineSlug || slide.id, slide.subtitle), description: plainCarouselText(slide.description) }));
 }

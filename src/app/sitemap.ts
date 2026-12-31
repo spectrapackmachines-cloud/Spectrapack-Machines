@@ -1,6 +1,6 @@
 import { DISTRICT_DIRECTORY_DATE } from '@/lib/india-districts';
 import { MetadataRoute } from 'next';
-import { listProducts, listServices } from '@/lib/cms';
+import { listCategories, listProducts, listServices } from '@/lib/cms';
 import { listPublicBlogs } from '@/lib/public-blogs';
 import { parseBlogTemplateContent } from '@/lib/blog-template';
 import { COMPANY_INFO, SEO_CITIES, SEO_CITY_MARKETS, groupProductsByCategory } from '@/lib/data';
@@ -10,11 +10,16 @@ import { PACKAGING_SOLUTIONS, PACKAGING_SOLUTIONS_UPDATED_AT } from '@/lib/packa
 import { MACHINE_DETAILS_UPDATED_AT } from '@/lib/machine-purchase-details';
 import { machineProductModifiedAt } from '@/lib/machine-product-seo';
 
+import { demos } from '@/lib/machine-demos';
+
+const demoUpdate = Date.parse('2026-12-31');
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = COMPANY_INFO.website;
-  const [products, blogs, services] = await Promise.all([
+  const [products, blogs, services, publishedCategories] = await Promise.all([
     listProducts({ publishedOnly: true }),
     listPublicBlogs(),
+    listCategories({ publishedOnly: true }),
     listServices({ publishedOnly: true }).catch(() => []),
   ]);
   const categories = groupProductsByCategory(products);
@@ -41,7 +46,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '', '/about', '/services', '/solutions', '/contact', '/clients', '/blog', '/machines', '/locations', '/schedule-meeting', '/packaging-machines', '/packaging-machines/international', '/privacy-policy'
   ].map((path) => ({
     url: `${baseUrl}${path}`,
-    lastModified: path === '/machines' ? new Date(MACHINE_DETAILS_UPDATED_AT) : path === '/blog' ? blogs.reduce<Date | undefined>((latest, blog) => { const updated = asValidDate(blog.updatedAt || blog.createdAt); return updated && (!latest || updated > latest) ? updated : latest; }, undefined) : ['', '/about', '/services', '/solutions'].includes(path) ? new Date(PACKAGING_SOLUTIONS_UPDATED_AT) : undefined,
+    lastModified: path === '' || demos.has(path.slice('/products/'.length)) ? new Date(demoUpdate)
+      : path === '/machines' ? new Date(MACHINE_DETAILS_UPDATED_AT) : path === '/blog' ? blogs.reduce<Date | undefined>((latest, blog) => { const updated = asValidDate(blog.updatedAt || blog.createdAt); return updated && (!latest || updated > latest) ? updated : latest; }, undefined) : ['/about', '/services', '/solutions'].includes(path) ? new Date(PACKAGING_SOLUTIONS_UPDATED_AT) : undefined,
     changeFrequency: 'weekly' as const,
     priority: path === '' ? 1 : 0.8,
   }));
@@ -49,15 +55,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Product pages
   const productPages = products.map((p) => ({
     url: `${baseUrl}/products/${p.slug}`,
-    lastModified: machineProductModifiedAt(p.slug, p.updatedAt || p.createdAt),
+    lastModified: new Date(Math.max(
+      machineProductModifiedAt(p.slug, p.updatedAt || p.createdAt).getTime(),
+      demos.has(p.slug) ? demoUpdate : 0,
+    )),
     images: imageUrls([p.image, ...(p.gallery || [])]),
     changeFrequency: 'monthly' as const,
     priority: 0.9,
   }));
 
-  const categoryPages = categories.map((group) => ({
-    url: `${baseUrl}/products/category/${group.slug}`,
-    lastModified: latestProductUpdate,
+  const categorySlugs = new Set(categories.map(group => group.slug));
+  // These published categories get their products from the category page's supplemental catalogue.
+  for (const category of publishedCategories) {
+    if (['piston-paste-filling-machine', 'semi-automatic-volumetric-piston-liquid-filling-machine', 'auger-filler-machine'].includes(category.slug)) {
+      categorySlugs.add(category.slug);
+    }
+  }
+  const categoryPages = Array.from(categorySlugs, slug => ({
+    url: `${baseUrl}/products/category/${slug}`,
+    lastModified: new Date(Math.max(latestProductUpdate?.getTime() || 0, demoUpdate)),
     changeFrequency: 'weekly' as const,
     priority: 0.85,
   }));

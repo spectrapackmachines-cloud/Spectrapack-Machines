@@ -9,7 +9,7 @@ import type { ProductData } from '@/lib/data';
 import { augerFeeder, automaticLHref, automaticLSlug, categoryMachinePreview } from '@/lib/machine-videos';
 import { machineHeroSummary, machineHeroTitle, referenceImageViewBox } from '@/lib/machine-experience';
 import { shouldBypassNextImageOptimization } from '@/lib/image-utils';
-import MachineYouTube from '@/components/machines/MachineYouTube';
+import MachineYouTube, { demosFirst } from '@/components/machines/MachineYouTube';
 import MachineMedia from '@/components/machines/MachineMedia';
 import styles from './CategoryMachineCards.module.css';
 
@@ -42,16 +42,17 @@ export default function CategoryMachineCards({ categories, products }: { categor
     return () => { live = false; cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener('resize', resize); };
   }, [signature]);
 
+  const cards = categories.map(category => ({ category, media: categoryMachinePreview(category, products) }));
+  const ordered = demosFirst(cards, card => card.media.machineSlug || card.category.slug);
   return <ul ref={grid} className={styles.grid} aria-label="Packaging machine categories">
-    {categories.map(category => <CategoryCard key={category.slug} category={category} products={products} />)}
+    {ordered.map(({ category, media }) => <CategoryCard key={category.slug} category={category} media={media} />)}
   </ul>;
 }
 
-function CategoryCard({ category, products }: { category: CategoryCardData; products: ProductData[] }) {
+function CategoryCard({ category, media }: { category: CategoryCardData; media: ReturnType<typeof categoryMachinePreview> }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
-  const media = categoryMachinePreview(category, products);
   useEffect(() => { setImageFailed(false); }, [media.image]);
   const directLink = ['carton-stretch-wrapping-machine', augerFeeder?.slug, 'flexible-roller-conveyor', 'modular-belt-conveyor'].includes(category.slug);
   const title = machineHeroTitle(category.slug, category.name);
@@ -68,7 +69,7 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
       <div className={styles.content}>
         <span className={styles.eyebrow} data-card-field="eyebrow">{category.accent}</span>
         <h3 id={`category-title-${category.slug}`} className={styles.title} data-card-field="title">{title}</h3>
-        <p className={styles.description} data-card-field="description">{machineHeroSummary(media.machineSlug || category.slug, directLink ? category.description : '')}</p>
+        <p className={styles.description} data-card-field="description">{machineHeroSummary(media.machineSlug || category.slug, category.description)}</p>
         {!media.video?.illustration && (
           <p className={styles.previewStatus}>{media.video ? 'Reviewed 10-second operating preview' : 'Image reference · verified video unavailable'}</p>
         )}

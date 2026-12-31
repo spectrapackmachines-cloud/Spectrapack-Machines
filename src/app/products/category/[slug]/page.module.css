@@ -180,7 +180,7 @@
   transition: transform var(--transition-slow), box-shadow var(--transition-base), border-color var(--transition-base);
 }
 
-.demoRow:not(:empty) { padding: 0 1rem 1rem; }
+.demoRow:not(:empty) { padding: 0 .75rem .75rem; }
 
 .productCard > a {
   display: flex;
@@ -197,7 +197,7 @@
 .productImageWrap {
   position: relative;
   display: flex;
-  height: 186px;
+  height: 164px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -252,7 +252,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 1rem;
+  padding: .75rem;
 }
 
 .productModel {
@@ -279,7 +279,7 @@
 
 .productDesc {
   flex: 1;
-  margin-bottom: 0.75rem;
+  margin-bottom: .5rem;
   color: var(--text-secondary);
   font-size: 0.85rem;
   line-height: 1.5;

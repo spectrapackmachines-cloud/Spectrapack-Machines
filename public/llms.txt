@@ -13,6 +13,10 @@ Start with the machine catalog to find equipment for a product and packaging for
 
 ## Machines and categories
 
+- [Official machine demonstrations](https://www.youtube.com/@SpectrapackMachines): Product pages link to matching demonstrations where available. Confirm the exact model and configuration with the manufacturer.
+- [Automatic L-sealer with shrink tunnel](https://spectrapackmachines.com/products/automatic-l-sealer-spalst-303): SPALST-303 machine details and demo.
+- [Piston paste filling machine](https://spectrapackmachines.com/products/piston-paste-filling-machine): Paste filling applications and demo.
+
 - [Machine catalog](https://spectrapackmachines.com/machines): Browse machines and compare packaging applications.
 - [Shrink wrapping machines](https://spectrapackmachines.com/products/category/shrink-wrapping-machines): Shrink tunnels, L-sealers and bottle and carton wrapping systems.
 - [Sealing machines](https://spectrapackmachines.com/products/category/sealing-machines): Pouch, bag and continuous sealing equipment.

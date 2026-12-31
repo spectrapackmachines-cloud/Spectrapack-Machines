@@ -14,6 +14,7 @@ import { CheckCircle, ChevronDown, ArrowRight, Phone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import styles from './page.module.css';
 import { machinePriceSummary, type MachinePriceGuidance } from '@/lib/machine-price-guidance';
+import MachineYouTube, { demosFirst } from '@/components/machines/MachineYouTube';
 import MachineMedia from '@/components/machines/MachineMedia';
 import { automaticLHref, automaticLSlug, productIllustration, type MachineVideo } from '@/lib/machine-videos';
 
@@ -169,6 +170,7 @@ export default function ProductPageClient({
                   <a href="#product-enquiry">Request quotation</a>
                 </nav>
                 <div className={styles.heroActions}>
+                  <MachineYouTube slug={product.slug} title={product.title} />
                   <a href={`https://wa.me/${COMPANY_INFO.whatsapp}?text=${encodeURIComponent(`Hi, I'm interested in ${product.title}. Please share details.`)}`}
                     className="btn btn-accent btn-lg" target="_blank" rel="noopener noreferrer"
                     onClick={() => trackAnalyticsEvent('whatsapp_enquiry_clicked', { surface: 'product-page', metadata: { product_slug: product.slug } })}>
@@ -370,7 +372,7 @@ export default function ProductPageClient({
             </div>
           </AnimatedSection>
           <div className={styles.relatedGrid}>
-            {relatedProducts.map((rp, i) => (
+            {demosFirst(relatedProducts, item => item.slug).map((rp, i) => (
               <AnimatedSection key={rp.slug} delay={i * 0.1}>
                 <Link href={`/products/${rp.slug}`} className={styles.relatedCard}>
                   <div className={styles.relatedImage}>
