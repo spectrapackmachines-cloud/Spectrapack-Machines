@@ -152,8 +152,13 @@ test('all 25 original carousel identities survive in 28 slides independently of 
     assert(fs.existsSync('public' + video.src));
     assert(fs.existsSync('public' + video.poster));
   }
+  for (const slug of [slides[0].machineSlug, slides[2].machineSlug, 'pallet-stretch-wrapping']) {
+    const detail = media.productIllustration(slug);
+    assert.notEqual(detail.src, media.machineIllustration(slug).src);
+    assert(fs.existsSync('public' + detail.src));
+  }
   const automatic = media.heroMachineVideo(slides[2].id, slides[2].detailHref);
-  assert.equal(automatic.src, '/videos/machines/automatic-l-sealer-sound-hero.webm');
+  assert.equal(automatic.src, '/videos/machines/automatic-l-sealer-hero.webm');
   assert.equal(media.heroMachineVideo(slides[2].id, slides[3].detailHref), undefined);
   assert.equal(media.machineIllustration(slides[3].machineSlug), undefined);
   for (const video of [automatic, media.automaticLPreview]) {

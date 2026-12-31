@@ -16,6 +16,7 @@ type Props = {
   paused?: boolean;
   autoPlay?: boolean;
   compact?: boolean;
+  sound?: boolean;
 };
 
 const videoSources: Record<DisplayVideo['source'], string> = {
@@ -24,18 +25,7 @@ const videoSources: Record<DisplayVideo['source'], string> = {
   supplied: 'supplied-video',
 };
 
-// Two machine cards may enter the viewport together.
-let audiblePlayer: HTMLVideoElement | null = null;
-
-function claimAudio(element: HTMLVideoElement) {
-  if (element.paused || element.muted || element.volume === 0) return;
-  if (audiblePlayer && audiblePlayer !== element && !audiblePlayer.paused) {
-    audiblePlayer.muted = true;
-  }
-  audiblePlayer = element;
-}
-
-export default function MachineMedia({ title, image, imageAlt, video, priority = false, paused = false, autoPlay = false, compact = false }: Props) {
+export default function MachineMedia({ title, image, imageAlt, video, priority = false, paused = false, autoPlay = false, compact = false, sound = false }: Props) {
   const player = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -85,7 +75,7 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
         expected.play.add(attempt);
         void element.play().catch(error => {
           expected.play.delete(attempt);
-          if (active && error?.name === 'NotAllowedError' && availableVideo.illustration && !element.muted) {
+          if (active && error?.name === 'NotAllowedError' && sound && !element.muted) {
             element.muted = true;
             setMuted(true);
             syncPlayback();
@@ -94,7 +84,6 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
       }
     };
     const onPlay = () => {
-      claimAudio(element);
       const attempt = expected.play.values().next().value;
       if (attempt) expected.play.delete(attempt);
       else playbackIntent.current = 'play';
@@ -116,7 +105,6 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
     syncPlayback();
     return () => {
       active = false;
-      if (audiblePlayer === element) audiblePlayer = null;
       synchronize.current = () => undefined;
       pausePlayback();
       element.removeEventListener('play', onPlay);
@@ -126,7 +114,7 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
       connection?.removeEventListener?.('change', syncPlayback);
       document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [availableVideo, autoPlay]);
+  }, [availableVideo, autoPlay, sound]);
 
   return (
     <figure className={`${styles.figure} ${compact ? styles.compact : ''}`} data-machine-media={availableVideo ? videoSource || 'machine-video' : 'product-image'}>
@@ -139,9 +127,9 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
             poster={availableVideo.poster}
             preload="none"
             playsInline
-            muted={!availableVideo.illustration || muted}
+            muted={!sound || muted}
             onVolumeChange={event => {
-              claimAudio(event.currentTarget);
+              if (!sound) return;
               setMuted(event.currentTarget.muted || event.currentTarget.volume === 0);
             }}
             loop
@@ -161,7 +149,7 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
             style={{ objectViewBox: referenceImageViewBox(image) }}
           />
         ) : <p className={styles.empty}>Ask our team for model photographs and a sample trial.</p>}
-        {availableVideo?.illustration && muted && (
+        {availableVideo && sound && muted && (
           <button type="button" className={styles.soundButton} onClick={() => {
             const element = player.current;
             if (!element) return;

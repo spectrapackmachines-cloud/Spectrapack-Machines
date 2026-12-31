@@ -15,7 +15,7 @@ import toast from 'react-hot-toast';
 import styles from './page.module.css';
 import { machinePriceSummary, type MachinePriceGuidance } from '@/lib/machine-price-guidance';
 import MachineMedia from '@/components/machines/MachineMedia';
-import { automaticLHref, automaticLSlug, machineIllustration, type MachineVideo } from '@/lib/machine-videos';
+import { automaticLHref, automaticLSlug, productIllustration, type MachineVideo } from '@/lib/machine-videos';
 
 function renderDescription(text: string) {
   return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => (
@@ -38,7 +38,7 @@ export default function ProductPageClient({
   video?: MachineVideo;
   operationContent?: ReactNode;
 }) {
-  const illustration = machineIllustration(product.slug);
+  const illustration = productIllustration(product.slug);
   const categoryHref = `/products/category/${product.categorySlug || categoryToSlug(product.category)}`;
   const [form, setForm] = useState({
     name: '',
@@ -152,7 +152,7 @@ export default function ProductPageClient({
                 <p className={styles.heroLead}>{product.shortDesc}</p>
               </div>
               <div className={illustration ? `${styles.heroImage} ${styles.videoShowcase}` : styles.heroImage}>
-                <MachineMedia title={product.title} image={product.image} imageAlt={product.imageAlt} video={illustration ?? video} priority autoPlay />
+                <MachineMedia title={product.title} image={product.image} imageAlt={product.imageAlt} video={illustration ?? video} priority autoPlay sound={Boolean(illustration)} />
                 {product.slug === 'semi-automatic-web-sealer-with-shrink-tunnel' && <p style={{ fontSize: '.8125rem', lineHeight: 1.6, color: 'var(--text-secondary)', marginTop: '.75rem' }}>The <a href="/catalog/spectra-pack-machines-catalog.pdf#page=3">page 3 catalogue configuration ({product.modelNo})</a> differs visually from this product-reference photo. Confirm the exact sealer, tunnel and included assembly in the quotation; the two configurations are not verified as identical.</p>}
               </div>
               <div className={styles.heroText}>

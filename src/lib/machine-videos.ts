@@ -20,7 +20,7 @@ export type DisplayVideo = Pick<MachineVideo, 'src' | 'poster' | 'title' | 'dura
 
 const boxSealerIllustration: DisplayVideo = {
   title: 'Automatic Web Sealer with Shrink Tunnel (AI illustration)',
-  src: '/videos/machines/automatic-web-sealer-box-e17a4680.mp4',
+  src: '/videos/machines/automatic-web-sealer-card.mp4',
   poster: '/images/machine-videos/automatic-web-sealer-box-e17a4680.webp',
   source: 'gemini',
   durationSeconds: 10,
@@ -29,7 +29,7 @@ const boxSealerIllustration: DisplayVideo = {
 
 const boxSealerHero: DisplayVideo = {
   ...boxSealerIllustration,
-  src: '/videos/machines/automatic-web-sealer-sound-hero.webm',
+  src: '/videos/machines/automatic-web-sealer-hero.webm',
   poster: '/images/machine-videos/automatic-web-sealer-hero.webp',
 };
 
@@ -38,7 +38,7 @@ export const automaticLSlug = 'fully-automatic-l-sealer-with-shrink-tunnel-machi
 
 export const automaticLPreview: DisplayVideo = {
   title: 'Automatic L Sealer with Shrink Tunnel',
-  src: '/videos/machines/automatic-l-sealer-sound.mp4',
+  src: '/videos/machines/automatic-l-sealer.mp4',
   poster: '/images/machine-videos/automatic-l-sealer.webp',
   source: 'supplied',
   durationSeconds: 10,
@@ -47,13 +47,13 @@ export const automaticLPreview: DisplayVideo = {
 
 const automaticLHero: DisplayVideo = {
   ...automaticLPreview,
-  src: '/videos/machines/automatic-l-sealer-sound-hero.webm',
+  src: '/videos/machines/automatic-l-sealer-hero.webm',
   poster: '/images/machine-videos/automatic-l-sealer-hero.webp',
 };
 
 const palletPreview: DisplayVideo = {
   title: 'Pallet Stretch Wrapping Machine',
-  src: '/videos/machines/pallet-stretch-wrapping.mp4',
+  src: '/videos/machines/pallet-stretch-wrapping-card.mp4',
   poster: '/images/machine-videos/pallet-stretch-wrapping.webp',
   source: 'supplied',
   durationSeconds: 10,
@@ -62,7 +62,7 @@ const palletPreview: DisplayVideo = {
 
 const palletHero: DisplayVideo = {
   ...palletPreview,
-  src: '/videos/machines/pallet-stretch-wrapping-hero.webm',
+  src: '/videos/machines/pallet-stretch-wrapping-muted-hero.webm',
   poster: '/images/machine-videos/pallet-stretch-wrapping-hero.webp',
 };
 
@@ -70,6 +70,17 @@ export function machineIllustration(slug: string) {
   if (slug === 'pallet-stretch-wrapping') return palletPreview;
   if (slug === automaticLSlug) return automaticLPreview;
   return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerIllustration : undefined;
+}
+
+// Only detail pages use the original audio. Card and carousel assets have no audio stream.
+const productClips = new Map<string, DisplayVideo>([
+  [automaticLSlug, { ...automaticLPreview, src: '/videos/machines/automatic-l-sealer-sound.mp4' }],
+  ['automatic-web-sealer-with-shrink-tunnel-box', { ...boxSealerIllustration, src: '/videos/machines/automatic-web-sealer-box-e17a4680.mp4' }],
+  ['pallet-stretch-wrapping', { ...palletPreview, src: '/videos/machines/pallet-stretch-wrapping.mp4' }],
+]);
+
+export function productIllustration(slug: string) {
+  return productClips.get(slug);
 }
 
 // Only reviewed, exported files belong here. Never publish generation URLs,

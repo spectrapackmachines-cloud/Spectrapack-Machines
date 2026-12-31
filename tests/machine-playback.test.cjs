@@ -10,7 +10,7 @@ const componentCode = ts.transpileModule(fs.readFileSync('src/components/machine
 
 test('illustrations attempt sound first and retry muted when autoplay is blocked', async () => {
   const media = fixture();
-  media.render({video: {src: '/example.mp4', illustration: true}});
+  media.render({sound: true, video: {src: '/example.mp4', illustration: true}});
   media.element.muted = false;
   media.element.rejectNextPlay = true;
   media.enter();
