@@ -163,7 +163,7 @@
 
 .productGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
   gap: var(--space-xl);
 }
 
@@ -180,6 +180,12 @@
   transition: transform var(--transition-slow), box-shadow var(--transition-base), border-color var(--transition-base);
 }
 
+.productCard > a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .productCard:hover {
   transform: translateY(-6px);
   border-color: var(--primary-light);
@@ -189,7 +195,7 @@
 .productImageWrap {
   position: relative;
   display: flex;
-  height: 210px;
+  height: 186px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -244,13 +250,13 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 1.25rem;
+  padding: 1rem;
 }
 
 .productModel {
   display: inline-flex;
   width: fit-content;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.4rem;
   padding: 0.22rem 0.55rem;
   border-radius: var(--radius-full);
   background: rgba(15, 23, 42, 0.05);
@@ -274,7 +280,7 @@
   margin-bottom: 0.75rem;
   color: var(--text-secondary);
   font-size: 0.85rem;
-  line-height: 1.65;
+  line-height: 1.5;
 }
 
 .productLink {

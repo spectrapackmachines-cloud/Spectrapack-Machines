@@ -322,8 +322,7 @@ export default async function ProductCategoryPage({ params }: Props) {
                         </div>
                         )}
                         <div className={styles.productInfo}>
-                          {illustration && <span>AI-generated illustration</span>}
-                          <span className={styles.productModel}>{product.modelNo}</span>
+                          {product.modelNo && <span className={styles.productModel}>{product.modelNo}</span>}
                           <h3 className={styles.productName}>{product.title}</h3>
                           <p className={styles.productDesc}>{product.shortDesc}</p>
                           <span className={styles.productLink}>

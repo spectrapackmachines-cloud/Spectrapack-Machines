@@ -68,7 +68,9 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
         <span className={styles.eyebrow} data-card-field="eyebrow">{category.accent}</span>
         <h3 id={`category-title-${category.slug}`} className={styles.title} data-card-field="title">{title}</h3>
         <p className={styles.description} data-card-field="description">{machineHeroSummary(media.machineSlug || category.slug, directLink ? category.description : '')}</p>
-        <p className={styles.previewStatus}>{media.video?.illustration ? 'AI-generated operating illustration' : media.video ? 'Reviewed 10-second operating preview' : 'Image reference · verified video unavailable'}</p>
+        {!media.video?.illustration && (
+          <p className={styles.previewStatus}>{media.video ? 'Reviewed 10-second operating preview' : 'Image reference · verified video unavailable'}</p>
+        )}
         <span className={styles.count}>{category.machineCount} {category.machineCount === 1 ? 'machine' : 'machines'}</span>
         {media.machineSlug === automaticLSlug && <Link href={automaticLHref} className={styles.link}>View Automatic L Sealer <ArrowRight size={15} aria-hidden="true" /></Link>}
         {directLink ? (
