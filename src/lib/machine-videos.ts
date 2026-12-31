@@ -16,7 +16,7 @@ export type MachineVideo = {
 };
 
 // Illustrations are display-only and never supply verified product video metadata.
-export type DisplayVideo = Pick<MachineVideo, 'src' | 'poster' | 'source' | 'title' | 'durationSeconds'> & { illustration?: boolean };
+export type DisplayVideo = Pick<MachineVideo, 'src' | 'poster' | 'title' | 'durationSeconds'> & { source: MachineVideo['source'] | 'supplied'; illustration?: boolean };
 
 const boxSealerIllustration: DisplayVideo = {
   title: 'Automatic Web Sealer with Shrink Tunnel (AI illustration)',
@@ -33,7 +33,25 @@ const boxSealerHero: DisplayVideo = {
   poster: '/images/machine-videos/automatic-web-sealer-hero.webp',
 };
 
+const automaticLSlug = 'fully-automatic-l-sealer-with-shrink-tunnel-machine';
+
+export const automaticLPreview: DisplayVideo = {
+  title: 'Automatic L Sealer with Shrink Tunnel',
+  src: '/videos/machines/automatic-l-sealer.mp4',
+  poster: '/images/machine-videos/automatic-l-sealer.webp',
+  source: 'supplied',
+  durationSeconds: 10,
+  illustration: true,
+};
+
+const automaticLHero: DisplayVideo = {
+  ...automaticLPreview,
+  src: '/videos/machines/automatic-l-sealer-hero.webm',
+  poster: '/images/machine-videos/automatic-l-sealer-hero.webp',
+};
+
 export function machineIllustration(slug: string) {
+  if (slug === automaticLSlug) return automaticLPreview;
   return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerIllustration : undefined;
 }
 
@@ -120,8 +138,10 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
     ? slideId.slice('machine-video-'.length)
     : Object.hasOwn(heroModels, slideId) ? heroModels[slideId] : undefined;
   if (!slug) return undefined;
-  if (machineIllustration(slug) && detailHref === `/products/${slug}`) return boxSealerHero;
-  return detailHref === `/products/${slug}` || (slug === 'fully-automatic-l-sealer-with-shrink-tunnel-machine' && detailHref.startsWith('/contact?machine=')) ? machineVideo(slug) : undefined;
+  const matchesProduct = detailHref === `/products/${slug}`;
+  if (slug === automaticLSlug && (matchesProduct || detailHref.startsWith('/contact?machine='))) return automaticLHero;
+  if (!matchesProduct) return undefined;
+  return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerHero : machineVideo(slug);
 }
 
 // Keep the original carousel and place the four requested models first.

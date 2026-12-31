@@ -21,6 +21,7 @@ type Props = {
 const videoSources: Record<DisplayVideo['source'], string> = {
   higgsfield: 'higgsfield-video',
   gemini: 'gemini-video',
+  supplied: 'supplied-video',
 };
 
 export default function MachineMedia({ title, image, imageAlt, video, priority = false, paused = false, autoPlay = false, compact = false }: Props) {

@@ -140,7 +140,15 @@ test('all 25 original carousel identities survive in 28 slides independently of 
   assert(illustration.src.endsWith('-hero.webm'));
   assert(card.src.endsWith('.mp4'));
   for (const asset of [illustration.src, illustration.poster, card.src, card.poster]) assert(fs.existsSync('public' + asset));
-  assert(slides.slice(1, 4).every(slide => !media.heroMachineVideo(slide.id, slide.detailHref)), 'No unreviewed full-cycle priority video may be substituted');
+  const automatic = media.heroMachineVideo(slides[2].id, slides[2].detailHref);
+  assert.equal(automatic.src, '/videos/machines/automatic-l-sealer-hero.webm');
+  assert.equal(media.heroMachineVideo(slides[2].id, slides[3].detailHref), undefined);
+  assert.equal(media.machineIllustration(slides[3].machineSlug), undefined);
+  for (const video of [automatic, media.automaticLPreview]) {
+    assert(fs.existsSync('public' + video.src));
+    assert(fs.existsSync('public' + video.poster));
+  }
+  assert([slides[1], slides[3]].every(slide => !media.heroMachineVideo(slide.id, slide.detailHref)), 'No unreviewed full-cycle priority video may be substituted');
 });
 
 test('model identifiers and production rates do not invent specifications', () => {

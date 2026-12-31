@@ -1,7 +1,7 @@
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import MachineMedia from '@/components/machines/MachineMedia';
-import { machineIllustration } from '@/lib/machine-videos';
+import { automaticLPreview, machineIllustration } from '@/lib/machine-videos';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -276,6 +276,19 @@ export default async function ProductCategoryPage({ params }: Props) {
             </div>
           ) : (
             <div className={styles.productGrid}>
+              {activeCategory.slug === 'l-sealer-with-shrink-tunnel' &&
+                !activeCategory.items.some(item => machineIllustration(item.slug) === automaticLPreview) && (
+                  <article className={styles.productCard}>
+                    <MachineMedia title={automaticLPreview.title} image="/images/machine-references/spalst-303.png" video={automaticLPreview} autoPlay compact />
+                    <div className={styles.productInfo}>
+                      <span className={styles.productModel}>SPALST-303</span>
+                      <h3 className={styles.productName}>{automaticLPreview.title}</h3>
+                      <Link href="/contact?machine=Automatic+L+Sealer+with+Shrink+Tunnel&source=category-page" className={styles.productLink}>
+                        Enquire about this machine <ArrowRight size={14} />
+                      </Link>
+                    </div>
+                  </article>
+                )}
               {activeCategory.items.map((product, index) => {
                 const illustration = machineIllustration(product.slug);
                 return (
