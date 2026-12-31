@@ -61,6 +61,7 @@ export default function ContactPage() {
     const requestedService = params.get('service')?.trim().slice(0, 100) || '';
     const requestedLanding = params.get('landing') || '';
     const districtLanding = /^\/packaging-machines\/india\/[a-z0-9-]+\/[a-z0-9-]+$/.test(requestedLanding) ? requestedLanding : '';
+    const blogLanding = /^\/blog\/[a-z0-9-]+$/.test(requestedLanding) ? requestedLanding : '';
     const citySlug = params.get('city')?.trim() || '';
     const source = params.get('source')?.trim() || '';
 
@@ -72,13 +73,13 @@ export default function ContactPage() {
         categorySlug: categorySlug || current.categorySlug,
         deliveryLocation: deliveryLocation || current.deliveryLocation,
         message: requestedService ? `Requested service: ${requestedService}` : current.message,
-        landingPage: districtLanding || (productSlug && citySlug
+        landingPage: blogLanding || districtLanding || (productSlug && citySlug
           ? `/${citySlug}/${productSlug}`
           : citySlug
             ? `/packaging-machines/${citySlug}`
             : window.location.pathname),
       }));
-      setLeadSource(['seo-landing', 'seo-district-planner'].includes(source) ? 'seo-location-page' : 'contact-contextual');
+      setLeadSource(blogLanding ? 'blog-enquiry' : ['seo-landing', 'seo-district-planner'].includes(source) ? 'seo-location-page' : 'contact-contextual');
     }
   }, []);
 

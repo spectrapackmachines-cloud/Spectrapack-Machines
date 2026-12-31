@@ -111,6 +111,21 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Legacy gallery keys were crawled as image URLs. Limit redirects to existing assets.
+      ...[
+        'products/semi-automatic-web-sealer-with-shrink-tunnel-bottles.png-0',
+        'products/portable-shrink-tunnel.png-1',
+        'products/pneumatic-vertical-sealing-machine-flame-proof.png-0',
+        'hero/automatic-liquid-filling-line-cutout.png-0',
+        'products/master-horizontal-band-sealer-updated.avif-1',
+        'products/double-door-chamber-vacuum-machine-with-conveyor.png-1',
+        'products/semi-automatic-web-sealer-with-shrink-tunnel-box.png-1',
+        'products/shrink-tunnel-machine.png-0',
+        'products/heavy-duty-table-top-vacuum-packaging-machines.png-0',
+      ].map(key => ({ source: '/images/' + key, destination: '/images/' + key.slice(0, -2), permanent: true })),
+      { source: '/products/category/conveyor-systems', destination: '/products/category/conveyors', permanent: true },
+      { source: '/packaging-machines/international/saudi-arabia', destination: '/packaging-machines/international', permanent: true },
+      { source: '/https\\:/spectrapackmachines.com/products/l-sealer-with-shrink-tunnel-machine', destination: '/products/l-sealer-with-shrink-tunnel-machine', permanent: true },
       {
         source: '/:path*',
         has: [{ type: 'host', value: 'www.spectrapackmachines.com' }],
@@ -159,7 +174,7 @@ const nextConfig = {
       // Each one points to the live page for the same machine.
       { source: '/products/chamber-shrink-tunnel', destination: '/products/shrink-tunnel-machine', permanent: true },
       { source: '/products/l-sealer-with-shrink-tunnel-machine-indian', destination: '/products/l-sealer-with-shrink-tunnel-machine', permanent: true },
-      { source: '/products/fully-automatic-l-sealer-with-shrink-tunnel-machine', destination: '/products/l-sealer-with-shrink-tunnel-machine', permanent: true },
+      { source: '/products/fully-automatic-l-sealer-with-shrink-tunnel-machine', destination: '/products/automatic-l-sealer-spalst-303', permanent: true },
       { source: '/products/category/shrink-tunnel-machine', destination: '/products/category/heavy-duty-shrink-tunnel-machines', permanent: true },
       { source: '/products/master-horizontal-band-sealer', destination: '/products/horizontal-band-sealer-master-model', permanent: true },
       { source: '/products/pallet-stretch-wrapping-machine', destination: '/products/pallet-stretch-wrapping', permanent: true },
@@ -167,7 +182,7 @@ const nextConfig = {
       { source: '/products/u-type-slate-conveyor', destination: '/products/u-type-slat-conveyor', permanent: true },
       { source: '/:city/chamber-shrink-tunnel', destination: '/:city/shrink-tunnel-machine', permanent: true },
       { source: '/:city/l-sealer-with-shrink-tunnel-machine-indian', destination: '/:city/l-sealer-with-shrink-tunnel-machine', permanent: true },
-      { source: '/:city/fully-automatic-l-sealer-with-shrink-tunnel-machine', destination: '/:city/l-sealer-with-shrink-tunnel-machine', permanent: true },
+      { source: '/:city/fully-automatic-l-sealer-with-shrink-tunnel-machine', destination: '/:city/automatic-l-sealer-spalst-303', permanent: true },
     ];
   },
   async headers() {

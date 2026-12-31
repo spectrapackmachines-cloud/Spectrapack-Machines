@@ -21,6 +21,8 @@ export function resolveGuideProduct(slug: string, products: ProductData[]) {
 }
 
 export function resolveGuideHref(href: string, products: ProductData[], serviceSlugs: string[]) {
+  // SPALST-303 is a dedicated route outside the CMS product list.
+  if (href === '/products/automatic-l-sealer-spalst-303') return href;
   const productMatch = href.match(/^\/products\/([^/?#]+)$/);
   if (productMatch) {
     const product = resolveGuideProduct(productMatch[1], products);

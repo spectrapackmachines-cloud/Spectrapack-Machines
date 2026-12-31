@@ -1,3 +1,4 @@
+import januaryGuides from './january-2027-guides.json';
 import type { BlogRecord } from './cms';
 import { PRODUCTS } from './products';
 import { MACHINE_GUIDE_INPUTS } from './machine-guides';
@@ -801,7 +802,7 @@ Ask whether [installation support](/services/installation) is remote or on site,
   },
 ];
 
-export const EDITORIAL_GUIDES: EditorialGuide[] = [...guides, ...MACHINE_GUIDE_INPUTS].map((guide) => {
+function makeGuide(guide: GuideInput): EditorialGuide {
   const featuredProduct = PRODUCTS.find((product) => product.slug === guide.products[0]);
   if (!featuredProduct && !guide.image) throw new Error(`Missing editorial product: ${guide.products[0]}`);
   const secondProduct = PRODUCTS.find((product) => product.slug === guide.products[1]);
@@ -829,14 +830,22 @@ export const EDITORIAL_GUIDES: EditorialGuide[] = [...guides, ...MACHINE_GUIDE_I
     serviceSlugs: guide.services,
     relatedGuideSlugs: guide.related,
   };
-});
-
-export function getEditorialGuide(slug: string) {
-  return EDITORIAL_GUIDES.find((guide) => guide.slug === slug) || null;
 }
 
-export function mergePublicBlogs(cmsBlogs: BlogRecord[]): BlogRecord[] {
+export const EDITORIAL_GUIDES = [...guides, ...MACHINE_GUIDE_INPUTS].map(makeGuide);
+// Evaluate the publication clock on every request, including direct URLs and sitemap reads.
+const scheduled = januaryGuides.map(guide => ({ at: Date.parse(guide.publishedAt), guide: makeGuide(guide) }));
+
+export function getEditorialGuide(slug: string, now = Date.now()) {
+  return EDITORIAL_GUIDES.find(guide => guide.slug === slug)
+    ?? scheduled.find(item => item.at <= now && item.guide.slug === slug)?.guide ?? null;
+}
+
+export function mergePublicBlogs(cmsBlogs: BlogRecord[], now = Date.now()): BlogRecord[] {
   const bySlug = new Map<string, BlogRecord>(EDITORIAL_GUIDES.map((guide) => [guide.slug, guide]));
+  for (const { at, guide } of scheduled) {
+    if (at <= now) bySlug.set(guide.slug, guide);
+  }
   // Apply unpublished records as removals when callers have them available.
   // Public CMS reads are still subject to the existing database visibility policy.
   for (const blog of cmsBlogs) {
