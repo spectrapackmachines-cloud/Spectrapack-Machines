@@ -34,6 +34,21 @@ export const cartonWrapper: ProductData = {
   faqs: [],
 };
 
+export const pasteFiller: ProductData = {
+  slug: 'piston-paste-filling-machine',
+  title: 'Piston Paste Filling Machine',
+  category: 'Piston Paste Filling Machine',
+  categorySlug: 'piston-paste-filling-machine',
+  modelNo: '',
+  shortDesc: 'Dispense measured portions of paste into jars and other containers.',
+  description: 'The hopper feeds paste into a piston dosing system. The piston delivers each portion through the filling nozzle. Share your product consistency, fill quantity and container opening size for a sample trial.',
+  image: '/images/machine-videos/v2-paste.webp',
+  imageAlt: 'Piston paste filler with hopper and dispensing nozzle',
+  features: ['Hopper feed', 'Piston dosing', 'Nozzle dispensing into containers'],
+  specs: {},
+  faqs: [],
+};
+
 // Each placement has a separate encode. Only the detail MP4 contains audio.
 function suppliedClip(key: string, title: string) {
   const base = '/videos/machines/v2-' + key;
@@ -53,6 +68,11 @@ const lSealer = suppliedClip('l-sealer', 'Automatic L Sealer with Shrink Tunnel'
 export const automaticLPreview = lSealer.card;
 const supplied = new Map([
   [automaticLSlug, lSealer],
+  ['automatic-capping-machine', suppliedClip('capping', 'Automatic Bottle Capping Machine')],
+  ['automatic-turntable-machine', suppliedClip('turntable', 'Automatic Turntable Machine')],
+  [pasteFiller.slug, suppliedClip('paste', pasteFiller.title)],
+  ['automatic-liquid-filling-line-setup', suppliedClip('liquid-line', 'Automatic Liquid Filling Line')],
+  ['6-head-liquid-filling-machine', suppliedClip('six-head', '6 Head Liquid Filling Machine')],
   ['automatic-web-sealer-with-shrink-tunnel-box', suppliedClip('boxes', 'Automatic Web Sealer for Boxes')],
   ['automatic-web-sealer-with-shrink-tunnel-bottles', suppliedClip('bottles', 'Automatic Web Sealer for Bottles')],
   ['automatic-carton-taping-with-box-strapping', suppliedClip('taping', 'Automatic Carton Taping with Box Strapping')],
@@ -168,6 +188,8 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
   if (!slug) return undefined;
   const matchesProduct = detailHref === `/products/${slug}`;
   if (slug === automaticLSlug && (matchesProduct || detailHref === automaticLHref)) return lSealer.hero;
+  if (slideId === 'featured-liquid-filling-line' && detailHref === '/services/custom-design') return supplied.get(slug)?.hero;
+  if (slug === pasteFiller.slug && detailHref === `/products/category/${slug}`) return supplied.get(slug)?.hero;
   if (!matchesProduct) return undefined;
   return supplied.get(slug)?.hero ?? machineVideo(slug);
 }
@@ -214,6 +236,9 @@ export function buildMachineVideoSlides(
   const first = chosen.map((product) => toSlide(product, true));
   const firstLinks = new Set(first.map((slide) => slide.detailHref));
   const originals = configuredSlides.filter((slide) => !firstLinks.has(slide.detailHref)).map((slide) => {
+    if (slide.id === pasteFiller.slug || slide.id === 'featured-liquid-filling-line') {
+      return { ...slide, machineSlug: heroModels[slide.id] };
+    }
     const product = products.find((item) => slide.detailHref === `/products/${item.slug}`) ?? PRODUCTS.find((item) => item.slug === slide.id);
     return product ? { ...slide, machineSlug: product.slug, modelNo: machineModelIdentifier(product.modelNo), productionSpec: productionSpecification(product.specs), referenceImage: catalogueReferences[product.slug]?.image || product.image } : slide;
   });

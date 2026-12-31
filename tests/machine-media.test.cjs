@@ -152,7 +152,12 @@ test('carton wrapper follows the existing 28 slides and all original destination
     assert(fs.statSync('public' + preview.src).size < 700000);
     assert.equal(media.machineVideoSchema(key, 'https://example.com'), undefined);
   }
-  assert.equal(keys.size, 7);
+  assert.equal(keys.size, 12);
+  for (const slug of ['automatic-capping-machine', 'automatic-turntable-machine', 'piston-paste-filling-machine', 'automatic-liquid-filling-line-setup', '6-head-liquid-filling-machine']) {
+    assert(keys.has(slug));
+    assert.equal(media.heroMachineVideo(slug, '/products/not-this-machine'), undefined);
+  }
+  assert.equal(media.machineIllustration('semi-automatic-volumetric-piston-liquid-filling-machine'), undefined);
   const illustration = media.heroMachineVideo(slides[0].id, slides[0].detailHref);
   assert.equal(illustration.illustration, true);
   assert.equal(media.machineVideoSchema(slides[0].machineSlug, 'https://example.com'), undefined);
