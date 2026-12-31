@@ -113,18 +113,18 @@ test('reviewed clips preserve provider metadata without a visible video caption'
   }
 });
 
-test('homepage excludes the standalone web sealer, band sealer and shrink tunnel and preserves remaining order', () => {
+test('homepage excludes the five removed slides and preserves remaining order', () => {
   const snapshot = JSON.parse(fs.readFileSync('tests/fixtures/hero-catalogue-2026-12-30.json', 'utf8'));
   const configured = snapshot.originalSlides.map(slide => ({ ...slide, accent: '', subtitle: '', description: '**Original** catalogue reference', imageAlt: slide.title, quoteHref: '/contact', highlights: [], machineCount: 1 }));
   const media = mediaWith(undefined);
   const slides = media.buildMachineVideoSlides(snapshot.products, configured);
-  assert.equal(slides.length, 28);
-  assert.equal(new Set(slides.map(slide => slide.id)).size, 28);
+  assert.equal(slides.length, 26);
+  assert.equal(new Set(slides.map(slide => slide.id)).size, 26);
   assert.deepEqual(slides.slice(0, 4).map(slide => slide.machineSlug), ['automatic-web-sealer-with-shrink-tunnel-box', 'semi-automatic-web-sealer-with-shrink-tunnel', 'fully-automatic-l-sealer-with-shrink-tunnel-machine', 'l-sealer-with-shrink-tunnel-machine']);
   assert.equal(slides[4].id, 'featured-atta-packaging-line');
   const priorityLinks = new Set(slides.slice(0, 4).map(slide => slide.detailHref));
-  const retained = configured.filter(slide => !['web-sealer-machines', 'sealing-machines'].includes(slide.id));
-  assert(!slides.some(slide => ['web-sealer-machines', 'sealing-machines', 'machine-video-shrink-tunnel-machine'].includes(slide.id)));
+  const retained = configured.filter(slide => !['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors'].includes(slide.id));
+  assert(!slides.some(slide => ['web-sealer-machines', 'sealing-machines', 'pneumatic-impulse-sealing', 'conveyors', 'machine-video-shrink-tunnel-machine'].includes(slide.id)));
   assert.deepEqual(slides.slice(5, -5).map(slide => slide.id), retained
     .filter(slide => slide.id !== 'featured-atta-packaging-line' && !priorityLinks.has(slide.detailHref))
     .map(slide => slide.id));

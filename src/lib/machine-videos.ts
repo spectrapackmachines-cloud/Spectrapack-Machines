@@ -219,6 +219,13 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
   return supplied.get(slug)?.hero ?? machineVideo(slug);
 }
 
+const excludedHomeSlides = new Set([
+  'web-sealer-machines',
+  'sealing-machines',
+  'pneumatic-impulse-sealing',
+  'conveyors',
+]);
+
 // Keep the original carousel and place the four requested models first.
 export function buildMachineVideoSlides(
   products: ProductData[],
@@ -261,7 +268,7 @@ export function buildMachineVideoSlides(
   const first = chosen.map((product) => toSlide(product, true));
   const firstLinks = new Set(first.map((slide) => slide.detailHref));
   const originals = configuredSlides.filter((slide) =>
-    slide.id !== 'web-sealer-machines' && slide.id !== 'sealing-machines' && !firstLinks.has(slide.detailHref)
+    !excludedHomeSlides.has(slide.id) && !firstLinks.has(slide.detailHref)
   ).map((slide) => {
     if (slide.id === pasteFiller.slug || slide.id === 'featured-liquid-filling-line') {
       return { ...slide, machineSlug: heroModels[slide.id] };
