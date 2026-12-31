@@ -1,7 +1,7 @@
 import { completePageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import MachineMedia from '@/components/machines/MachineMedia';
-import { automaticLPreview, machineIllustration } from '@/lib/machine-videos';
+import { automaticLHref, automaticLPreview, machineIllustration } from '@/lib/machine-videos';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -283,8 +283,8 @@ export default async function ProductCategoryPage({ params }: Props) {
                     <div className={styles.productInfo}>
                       <span className={styles.productModel}>SPALST-303</span>
                       <h3 className={styles.productName}>{automaticLPreview.title}</h3>
-                      <Link href="/contact?machine=Automatic+L+Sealer+with+Shrink+Tunnel&source=category-page" className={styles.productLink}>
-                        Enquire about this machine <ArrowRight size={14} />
+                      <Link href={automaticLHref} className={styles.productLink}>
+                        View Details <ArrowRight size={14} />
                       </Link>
                     </div>
                   </article>

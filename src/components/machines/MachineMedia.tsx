@@ -24,6 +24,17 @@ const videoSources: Record<DisplayVideo['source'], string> = {
   supplied: 'supplied-video',
 };
 
+// Two machine cards may enter the viewport together.
+let audiblePlayer: HTMLVideoElement | null = null;
+
+function claimAudio(element: HTMLVideoElement) {
+  if (element.paused || element.muted || element.volume === 0) return;
+  if (audiblePlayer && audiblePlayer !== element && !audiblePlayer.paused) {
+    audiblePlayer.muted = true;
+  }
+  audiblePlayer = element;
+}
+
 export default function MachineMedia({ title, image, imageAlt, video, priority = false, paused = false, autoPlay = false, compact = false }: Props) {
   const player = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(false);
@@ -83,6 +94,7 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
       }
     };
     const onPlay = () => {
+      claimAudio(element);
       const attempt = expected.play.values().next().value;
       if (attempt) expected.play.delete(attempt);
       else playbackIntent.current = 'play';
@@ -104,6 +116,7 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
     syncPlayback();
     return () => {
       active = false;
+      if (audiblePlayer === element) audiblePlayer = null;
       synchronize.current = () => undefined;
       pausePlayback();
       element.removeEventListener('play', onPlay);
@@ -127,7 +140,10 @@ export default function MachineMedia({ title, image, imageAlt, video, priority =
             preload="none"
             playsInline
             muted={!availableVideo.illustration || muted}
-            onVolumeChange={event => setMuted(event.currentTarget.muted || event.currentTarget.volume === 0)}
+            onVolumeChange={event => {
+              claimAudio(event.currentTarget);
+              setMuted(event.currentTarget.muted || event.currentTarget.volume === 0);
+            }}
             loop
             controls
             aria-label={availableVideo.title}

@@ -127,7 +127,10 @@ test('all 25 original carousel identities survive in 28 slides independently of 
     .filter(slide => slide.id !== 'featured-atta-packaging-line' && !priorityLinks.has(slide.detailHref))
     .map(slide => slide.id));
   for (const original of configured) assert(slides.some(slide => slide.detailHref === original.detailHref), `Original machine destination missing: ${original.id}`);
-  assert(slides[2].detailHref.startsWith('/contact?'), 'Unpublished SPALST-303 must not redirect visitors to SPLST-302');
+  assert.equal(slides[2].detailHref, '/products/automatic-l-sealer-spalst-303');
+  const lCard = media.categoryMachinePreview({ slug: 'l-sealer-with-shrink-tunnel' }, snapshot.products);
+  assert.equal(lCard.machineSlug, slides[2].machineSlug);
+  assert.equal(lCard.video, media.automaticLPreview);
   assert.equal(slides[0].productionSpec, 'Catalogue capacity: 10\u201312 boxes/min');
   assert.equal(slides[1].productionSpec, 'Catalogue capacity: 5 boxes/min');
   assert(slides.every(slide => !/[*_`]/.test(slide.description)), 'Descriptions must be plain text');

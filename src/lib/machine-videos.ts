@@ -33,7 +33,8 @@ const boxSealerHero: DisplayVideo = {
   poster: '/images/machine-videos/automatic-web-sealer-hero.webp',
 };
 
-const automaticLSlug = 'fully-automatic-l-sealer-with-shrink-tunnel-machine';
+export const automaticLHref = '/products/automatic-l-sealer-spalst-303';
+export const automaticLSlug = 'fully-automatic-l-sealer-with-shrink-tunnel-machine';
 
 export const automaticLPreview: DisplayVideo = {
   title: 'Automatic L Sealer with Shrink Tunnel',
@@ -96,6 +97,14 @@ export function machineVideoMimeType(video: MachineVideo) {
 }
 
 export function categoryMachinePreview(category: CategoryCardData, products: ProductData[]) {
+  if (category.slug === 'l-sealer-with-shrink-tunnel') {
+    return {
+      image: catalogueReferences[automaticLSlug].image,
+      imageAlt: automaticLPreview.title,
+      machineSlug: automaticLSlug,
+      video: automaticLPreview,
+    };
+  }
   const candidates = products.filter(product => product.categorySlug === category.slug || product.category === category.name || product.slug === category.slug);
   const product = candidates.find(item => item.image === category.image) ?? candidates.find(item => item.slug === category.slug) ?? candidates[0];
   const reference = product && catalogueReferences[product.slug];
@@ -139,7 +148,7 @@ export function heroMachineVideo(slideId: string, detailHref: string): DisplayVi
     : Object.hasOwn(heroModels, slideId) ? heroModels[slideId] : undefined;
   if (!slug) return undefined;
   const matchesProduct = detailHref === `/products/${slug}`;
-  if (slug === automaticLSlug && (matchesProduct || detailHref.startsWith('/contact?machine='))) return automaticLHero;
+  if (slug === automaticLSlug && (matchesProduct || detailHref === automaticLHref)) return automaticLHero;
   if (!matchesProduct) return undefined;
   return slug === 'automatic-web-sealer-with-shrink-tunnel-box' ? boxSealerHero : machineVideo(slug);
 }
@@ -172,8 +181,8 @@ export function buildMachineVideoSlides(
       image: reference?.image || product.image,
       imageAlt: product.imageAlt || `${product.title} by Spectra Pack Machines`,
       machineCount: 1,
-      detailHref: published ? `/products/${product.slug}` : quoteHref,
-      detailLabel: published ? 'View Machine' : 'Enquire',
+      detailHref: product.slug === automaticLSlug ? automaticLHref : published ? `/products/${product.slug}` : quoteHref,
+      detailLabel: published || product.slug === automaticLSlug ? 'View Machine' : 'Enquire',
       quoteHref,
       highlights: product.features.slice(0, 2),
       sourceType: 'default',

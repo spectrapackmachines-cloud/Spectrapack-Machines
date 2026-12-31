@@ -15,7 +15,7 @@ import toast from 'react-hot-toast';
 import styles from './page.module.css';
 import { machinePriceSummary, type MachinePriceGuidance } from '@/lib/machine-price-guidance';
 import MachineMedia from '@/components/machines/MachineMedia';
-import { machineIllustration, type MachineVideo } from '@/lib/machine-videos';
+import { automaticLHref, automaticLSlug, machineIllustration, type MachineVideo } from '@/lib/machine-videos';
 
 function renderDescription(text: string) {
   return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => (
@@ -80,7 +80,7 @@ export default function ProductPageClient({
         form.deliveryLocation.trim() ? `Delivery location: ${form.deliveryLocation.trim()}` : '',
         form.purchaseTimeline ? `Purchase timeline: ${form.purchaseTimeline}` : '',
         form.message.trim() ? `Additional requirement: ${form.message.trim()}` : '',
-        `Landing page: /products/${product.slug}`,
+        `Landing page: ${product.slug === automaticLSlug ? automaticLHref : '/products/' + product.slug}`,
       ].filter(Boolean).join('\n');
       const res = await fetch('/api/leads', {
         method: 'POST',

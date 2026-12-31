@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { CategoryCardData } from '@/lib/home-hero';
 import type { ProductData } from '@/lib/data';
-import { categoryMachinePreview } from '@/lib/machine-videos';
+import { automaticLHref, automaticLSlug, categoryMachinePreview } from '@/lib/machine-videos';
 import { machineHeroSummary, machineHeroTitle, referenceImageViewBox } from '@/lib/machine-experience';
 import { shouldBypassNextImageOptimization } from '@/lib/image-utils';
 import MachineMedia from '@/components/machines/MachineMedia';
@@ -59,7 +59,7 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
       onPointerLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
       <div className={styles.visual} data-preview-machine={media.machineSlug}>
-        {media.video ? <MachineMedia title={title} image={media.image} imageAlt={media.imageAlt} video={media.video} autoPlay={hovered || focused} compact />
+        {media.video ? <MachineMedia title={title} image={media.image} imageAlt={media.imageAlt} video={media.video} autoPlay={media.video.illustration || hovered || focused} compact />
           : media.image && !imageFailed ? <Image key={media.image} src={media.image} alt={media.imageAlt} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className={styles.image} style={{ objectViewBox: referenceImageViewBox(media.image) }} unoptimized={shouldBypassNextImageOptimization(media.image)} onError={() => setImageFailed(true)} />
             : <p className={styles.unavailable}>A matching machine reference is not available.</p>}
       </div>
@@ -69,6 +69,7 @@ function CategoryCard({ category, products }: { category: CategoryCardData; prod
         <p className={styles.description} data-card-field="description">{machineHeroSummary(category.slug, '')}</p>
         <p className={styles.previewStatus}>{media.video?.illustration ? 'AI-generated operating illustration' : media.video ? 'Reviewed 10-second operating preview' : 'Image reference · verified video unavailable'}</p>
         <span className={styles.count}>{category.machineCount} {category.machineCount === 1 ? 'machine' : 'machines'}</span>
+        {media.machineSlug === automaticLSlug && <Link href={automaticLHref} className={styles.link}>View Automatic L Sealer <ArrowRight size={15} aria-hidden="true" /></Link>}
         <Link href={`/products/category/${category.slug}`} className={styles.link} aria-label={`View ${category.name} category`}>View category <ArrowRight size={15} aria-hidden="true" /></Link>
       </div>
     </article>
